@@ -12,11 +12,13 @@ import { CompaniesComponent } from '../../shared/components/companies/companies.
 import { ResourcesComponent } from '../../shared/components/resources/resources.component';
 import { BranchesComponent } from '../../shared/components/branches/branches.component';
 import { OfficeCamerasComponent } from '../../shared/components/office-cameras/office-cameras.component';
+import { PendingConversionsComponent } from '../../shared/components/pending-conversions/pending-conversions.component';
 
 export const branchPartnerRoutes: Routes = [
   { path: '', component: BranchPartnerDashboardComponent },
   { path: 'tasks', component: TasksComponent, data: { title: 'Tasks' } },
   { path: 'leads', component: LeadsComponent, data: { title: 'Leads' } },
+  { path: 'pending-conversions', component: PendingConversionsComponent, data: { title: 'Pending Conversions' } },
   { path: 'students', component: StudentsComponent, data: { title: 'Students' } },
   { path: 'employees', component: EmployeesComponent, data: { title: 'Employees' } },
   { path: 'hierarchy', component: HierarchyComponent, data: { title: 'Hierarchy' } },

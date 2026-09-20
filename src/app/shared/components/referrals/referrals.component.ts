@@ -454,6 +454,8 @@ export class ReferralsComponent implements OnInit, AfterViewInit {
 
   addReferral(): void {
     const dialogRef = this.dialog.open(AddReferralDialogComponent, {
+      width: '650px',
+      maxWidth: '95vw',
       panelClass: 'dialog-container-custom'
     });
     dialogRef.afterClosed().subscribe(res => {
@@ -464,6 +466,8 @@ export class ReferralsComponent implements OnInit, AfterViewInit {
   viewDetails(referral: any): void {
     const dialogRef = this.dialog.open(ReferralDetailDialogComponent, {
       data: { referral },
+      width: '650px',
+      maxWidth: '95vw',
       panelClass: 'dialog-container-custom'
     });
     dialogRef.afterClosed().subscribe(res => {
@@ -475,6 +479,8 @@ export class ReferralsComponent implements OnInit, AfterViewInit {
   editReferral(referral: any): void {
     const dialogRef = this.dialog.open(AddReferralDialogComponent, {
       data: referral,
+      width: '650px',
+      maxWidth: '95vw',
       panelClass: 'dialog-container-custom'
     });
     dialogRef.afterClosed().subscribe(res => {

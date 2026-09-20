@@ -742,7 +742,9 @@
     "addEmployee": "თანამშრომლის დამატება",
     "colEmployee": "თანამშრომელი",
     "colRole": "როლი",
+    "colBranch": "ფილიალი",
     "colPhone": "ტელეფონი",
+    "colStatus": "სტატუსი",
     "editDetails": "დეტალების რედაქტირება",
     "branchN": "ფილიალი {{id}}",
     "roleN": "როლი {{id}}",
@@ -929,6 +931,34 @@
       "updatesSaved": "ცვლილებები შენახულია {{name}}-სთვის.",
       "savedTitle": "შენახულია",
       "deleted": "{{name}}-ის გადახდა წაიშალა."
+    },
+    "dispute": {
+      "sectionTitle": "დავა",
+      "reason": "მიზეზი",
+      "response": "პასუხი",
+      "counterAmount": "საპასუხო თანხა",
+      "counterReason": "საპასუხო შეთავაზების მიზეზი",
+      "accept": "დათანხმება",
+      "reject": "უარყოფა",
+      "counter": "საპასუხო შეთავაზება",
+      "acceptTitle": "დავის დათანხმება",
+      "rejectTitle": "დავის უარყოფა",
+      "counterTitle": "საპასუხო შეთავაზების გაგზავნა",
+      "acceptPlaceholder": "აღწერეთ, რატომ ეთანხმებით ამ დავას...",
+      "rejectPlaceholder": "აღწერეთ, რატომ უარყოფთ ამ დავას...",
+      "counterPlaceholder": "აღწერეთ თქვენი საპასუხო შეთავაზება...",
+      "submitCounter": "საპასუხო შეთავაზების გაგზავნა",
+      "reasonRequired": "ეს ველი სავალდებულოა.",
+      "counterAmountRequired": "საჭიროა 0-ზე მეტი საპასუხო თანხა.",
+      "awaitingResolution": "საპასუხო შეთავაზება გაგზავნილია — პასუხის მოლოდინში.",
+      "toast": {
+        "acceptSuccess": "დავა დათანხმებულია.",
+        "acceptFailed": "დავის დათანხმება ვერ მოხერხდა.",
+        "rejectSuccess": "დავა უარყოფილია.",
+        "rejectFailed": "დავის უარყოფა ვერ მოხერხდა.",
+        "counterSuccess": "საპასუხო შეთავაზება გაგზავნილია.",
+        "counterFailed": "საპასუხო შეთავაზების გაგზავნა ვერ მოხერხდა."
+      }
     }
   },
   "resources": {

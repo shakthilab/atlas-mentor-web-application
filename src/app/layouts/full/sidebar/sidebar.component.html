@@ -3,12 +3,13 @@
     <app-branding></app-branding>
   </div>
 
-  <!-- Mobile Controls (Search) -->
+  <!-- Mobile Controls (Greeting Widget) -->
   <div class="mobile-sidebar-controls d-show-mobile-block p-x-24">
-    <!-- Search Box -->
-    <div class="sidebar-search-container m-b-12">
-      <i-tabler name="search" class="icon-16 search-icon"></i-tabler>
-      <input type="text" placeholder="Search..." class="sidebar-search-input" />
+    <div class="sidebar-greeting-container">
+      <div class="sidebar-date">{{ currentDateFormatted }}</div>
+      <div class="sidebar-greeting-text">
+        {{ timeBasedGreetingKey | translate }}, <span class="user-name-bold">{{ userDisplayName }}</span>
+      </div>
     </div>
   </div>
 

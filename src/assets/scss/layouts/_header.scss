@@ -343,6 +343,45 @@ button[mat-icon-button],
   }
 }
 
+// Header Greeting Widget Style
+.header-greeting-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.25;
+
+  .header-date {
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    letter-spacing: -0.1px;
+  }
+
+  .header-greeting-text {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.4px;
+
+    .user-name-bold {
+      font-weight: 800;
+    }
+  }
+}
+
+:host-context(.dark-theme),
+.dark-theme {
+  .header-greeting-container {
+    .header-date {
+      color: #94a3b8;
+    }
+
+    .header-greeting-text {
+      color: #f8fafc;
+    }
+  }
+}
+
 // Search Bar Style
 .search-bar-container {
   display: flex;

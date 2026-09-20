@@ -42,7 +42,7 @@ export interface Resource {
                 <i-tabler name="layout-grid" class="icon-18"></i-tabler>
               </button>
             </div>
-            <button *ngIf="!isCounsellor" mat-flat-button color="primary" class="d-flex align-items-center add-btn desktop-add-btn" (click)="addResource()">
+            <button *ngIf="canCreateResource" mat-flat-button color="primary" class="d-flex align-items-center add-btn desktop-add-btn" (click)="addResource()">
               <i-tabler name="plus" class="icon-18 m-r-4"></i-tabler>
               <span class="add-btn-text">{{ 'resources.addResource' | translate }}</span>
             </button>
@@ -141,12 +141,12 @@ export interface Resource {
                       <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
                       <span>{{ 'leads.viewDetails' | translate }}</span>
                     </button>
-                    <button mat-menu-item (click)="editResource(element)">
+                    <button *ngIf="canCreateResource" mat-menu-item (click)="editResource(element)">
                       <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
                       <span>{{ 'resources.editResource' | translate }}</span>
                     </button>
-                    <mat-divider></mat-divider>
-                    <button mat-menu-item class="text-danger" (click)="deleteResource(element)">
+                    <mat-divider *ngIf="canCreateResource"></mat-divider>
+                    <button *ngIf="canCreateResource" mat-menu-item class="text-danger" (click)="deleteResource(element)">
                       <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
                       <span>{{ 'common.delete' | translate }}</span>
                     </button>
@@ -182,12 +182,12 @@ export interface Resource {
                         <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
                         <span>{{ 'leads.viewDetails' | translate }}</span>
                       </button>
-                      <button mat-menu-item (click)="editResource(element)">
+                      <button *ngIf="canCreateResource" mat-menu-item (click)="editResource(element)">
                         <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
                         <span>{{ 'resources.editResource' | translate }}</span>
                       </button>
-                      <mat-divider></mat-divider>
-                      <button mat-menu-item class="text-danger" (click)="deleteResource(element)">
+                      <mat-divider *ngIf="canCreateResource"></mat-divider>
+                      <button *ngIf="canCreateResource" mat-menu-item class="text-danger" (click)="deleteResource(element)">
                         <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
                         <span>{{ 'common.delete' | translate }}</span>
                       </button>
@@ -224,7 +224,7 @@ export interface Resource {
     </div>
 
     <!-- Mobile FAB -->
-    <button *ngIf="!isCounsellor" mat-fab color="primary" class="resource-mobile-fab" (click)="addResource()" [attr.aria-label]="'resources.addResource' | translate">
+    <button *ngIf="canCreateResource" mat-fab color="primary" class="resource-mobile-fab" (click)="addResource()" [attr.aria-label]="'resources.addResource' | translate">
       <i-tabler name="plus" class="icon-24"></i-tabler>
     </button>
   `,
@@ -322,7 +322,7 @@ export class ResourcesComponent implements OnInit, AfterViewInit {
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-  isCounsellor = false;
+  canCreateResource = false;
 
   constructor(
     private notificationService: NotificationService,
@@ -335,8 +335,9 @@ export class ResourcesComponent implements OnInit, AfterViewInit {
   ngOnInit(): void {
     const user = this.authService.currentUserValue;
     if (user) {
-      const role = user.role?.toUpperCase() || '';
-      this.isCounsellor = (role === 'JUNIOR_COUNSELLOR' || role === 'SENIOR_COUNSELLOR');
+      const role = (user.role || '').toUpperCase().trim();
+      const allowedRoles = ['ADMIN', 'MANAGER', 'BRANCH_PARTNER', 'ADMINISTRATIVE_ASSISTANT'];
+      this.canCreateResource = allowedRoles.includes(role);
     }
     this.loadResources();
   }
@@ -432,6 +433,7 @@ export class ResourcesComponent implements OnInit, AfterViewInit {
   }
 
   addResource(): void {
+    if (!this.canCreateResource) return;
     const dialogRef = this.dialog.open(AddResourceDialogComponent, {
       width: '600px',
       panelClass: 'add-resource-dialog',
@@ -454,6 +456,7 @@ export class ResourcesComponent implements OnInit, AfterViewInit {
   }
 
   editResource(resource: Resource): void {
+    if (!this.canCreateResource) return;
     const dialogRef = this.dialog.open(AddResourceDialogComponent, {
       width: '600px',
       data: resource.originalData,
@@ -469,6 +472,7 @@ export class ResourcesComponent implements OnInit, AfterViewInit {
   }
 
   deleteResource(resource: Resource): void {
+    if (!this.canCreateResource) return;
     this.notificationService.showErrorPopup(
       this.translate.instant('resources.confirmDeleteMessage', { name: resource.resourceDetail }),
       this.translate.instant('employees.confirmDeleteTitle'),

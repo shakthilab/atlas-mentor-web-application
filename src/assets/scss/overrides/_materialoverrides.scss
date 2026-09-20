@@ -42,6 +42,26 @@ html {
       padding: 0 !important;
     }
   }
+
+  /* Payment Dialog Panel Overrides */
+  .dispute-action-dialog,
+  .assign-amount-dialog,
+  .record-payment-dialog,
+  .add-payment-dialog {
+    max-width: calc(100vw - 32px) !important;
+    width: 100% !important;
+
+    .mat-mdc-dialog-container {
+      padding: 0 !important;
+      .mdc-dialog__surface {
+        border-radius: 16px !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+      }
+    }
+  }
 }
 
 .dark-theme {
@@ -53,3 +73,4 @@ html {
     }
   }
 }
+

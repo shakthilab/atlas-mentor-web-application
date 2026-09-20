@@ -742,7 +742,9 @@
     "addEmployee": "Добавить сотрудника",
     "colEmployee": "Сотрудник",
     "colRole": "Роль",
+    "colBranch": "Филиал",
     "colPhone": "Телефон",
+    "colStatus": "Статус",
     "editDetails": "Редактировать данные",
     "branchN": "Филиал {{id}}",
     "roleN": "Роль {{id}}",
@@ -929,6 +931,34 @@
       "updatesSaved": "Изменения сохранены для {{name}}.",
       "savedTitle": "Сохранено",
       "deleted": "Платёж для {{name}} удалён."
+    },
+    "dispute": {
+      "sectionTitle": "Спор",
+      "reason": "Причина",
+      "response": "Ответ",
+      "counterAmount": "Встречная сумма",
+      "counterReason": "Причина встречного предложения",
+      "accept": "Принять",
+      "reject": "Отклонить",
+      "counter": "Встречное предложение",
+      "acceptTitle": "Принять спор",
+      "rejectTitle": "Отклонить спор",
+      "counterTitle": "Отправить встречное предложение",
+      "acceptPlaceholder": "Объясните, почему вы принимаете этот спор...",
+      "rejectPlaceholder": "Объясните, почему вы отклоняете этот спор...",
+      "counterPlaceholder": "Объясните ваше встречное предложение...",
+      "submitCounter": "Отправить встречное предложение",
+      "reasonRequired": "Это поле обязательно.",
+      "counterAmountRequired": "Требуется встречная сумма больше 0.",
+      "awaitingResolution": "Встречное предложение отправлено — ожидание ответа.",
+      "toast": {
+        "acceptSuccess": "Спор принят.",
+        "acceptFailed": "Не удалось принять спор.",
+        "rejectSuccess": "Спор отклонён.",
+        "rejectFailed": "Не удалось отклонить спор.",
+        "counterSuccess": "Встречное предложение отправлено.",
+        "counterFailed": "Не удалось отправить встречное предложение."
+      }
     }
   },
   "resources": {

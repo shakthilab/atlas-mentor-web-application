@@ -47,6 +47,35 @@ export class HeaderComponent implements OnDestroy {
     return this.currentUser.roleName || this.authService.formatRoleName(this.currentUser.role);
   }
 
+  get currentDateFormatted(): string {
+    const options: Intl.DateTimeFormatOptions = {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    };
+    const locale = this.languageService?.currentLang === 'uz' ? 'uz-UZ' : 
+                   this.languageService?.currentLang === 'ru' ? 'ru-RU' :
+                   this.languageService?.currentLang === 'ka' ? 'ka-GE' : 'en-US';
+    return new Date().toLocaleDateString(locale, options);
+  }
+
+  get timeBasedGreetingKey(): string {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) {
+      return 'header.goodMorning';
+    } else if (hour >= 12 && hour < 17) {
+      return 'header.goodAfternoon';
+    } else {
+      return 'header.goodEvening';
+    }
+  }
+
+  get userDisplayName(): string {
+    if (!this.currentUser || !this.currentUser.name) return 'User';
+    return this.currentUser.name;
+  }
+
   constructor(
     public dialog: MatDialog,
     public themeService: ThemeService,

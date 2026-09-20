@@ -37,13 +37,13 @@ export class AuthInterceptor implements HttpInterceptor {
     // Force withCredentials: true on every request (required for future cookie-based auth)
     let clonedReq = req.clone({ withCredentials: true });
 
-    const isPublic = PUBLIC_ENDPOINTS.some((url) => clonedReq.url.includes(url));
-    if (isPublic) return next.handle(clonedReq);
-
     const token = this.authService.getToken();
     if (token && token !== 'undefined' && token !== 'null') {
       clonedReq = this.addTokenHeader(clonedReq, token);
     }
+
+    const isPublic = PUBLIC_ENDPOINTS.some((url) => clonedReq.url.includes(url));
+    if (isPublic) return next.handle(clonedReq);
 
     return next.handle(clonedReq).pipe(
       catchError((error: HttpErrorResponse) => {

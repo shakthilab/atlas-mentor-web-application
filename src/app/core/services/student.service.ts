@@ -41,10 +41,16 @@ export interface Payout {
   studentName: string;
   assignedAmount?: number;
   balanceAmount?: number;
+  currencyCode?: string;
+  currencySymbol?: string;
+  paidCurrencyCode?: string;
+  paidCurrencySymbol?: string;
   disputeReason?: string;
   disputeResponse?: string;
+  disputeAmount?: number;
   disputedAt?: string;
   respondedAt?: string;
+  previousStatus?: string;
   createdAt?: string;
   user?: {
     id: number;
@@ -52,6 +58,15 @@ export interface Payout {
     email: string;
     role: string;
   };
+  disputedBy?: {
+    id: number;
+    username: string;
+    email: string;
+    role: string;
+  };
+  disputeRound?: number;
+  acceptedAt?: string;
+  acceptedBy?: any;
 }
 
 export interface PayoutSummary {

@@ -101,7 +101,7 @@ import { TranslateService } from '@ngx-translate/core';
 
               <!-- Phone Column -->
               <ng-container matColumnDef="phone">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colPhone' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'employees.colPhone' | translate }}</th>
                 <td mat-cell *matCellDef="let element">
                   <span class="d-block f-w-500 text-dark f-s-13">{{ element.phone || ('leads.notAvailable' | translate) }}</span>
                 </td>
@@ -109,7 +109,7 @@ import { TranslateService } from '@ngx-translate/core';
 
               <!-- Status Column -->
               <ng-container matColumnDef="status">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colStatus' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'employees.colStatus' | translate }}</th>
                 <td mat-cell *matCellDef="let element">
                   <span class="status-badge" [ngClass]="(element.status || 'ACTIVE').toLowerCase()">
                     {{ ((element.status || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'common.active' : 'common.inactive') | translate }}

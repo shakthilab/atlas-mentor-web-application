@@ -576,6 +576,8 @@ export class CompaniesComponent implements OnInit, AfterViewInit {
 
   addCompany(): void {
     const dialogRef = this.dialog.open(AddCompanyDialogComponent, {
+      width: '650px',
+      maxWidth: '95vw',
       panelClass: 'dialog-container-custom'
     });
 
@@ -592,6 +594,8 @@ export class CompaniesComponent implements OnInit, AfterViewInit {
         company,
         onToggleStatus: (c: Company) => this.toggleStatus(c)
       },
+      width: '650px',
+      maxWidth: '95vw',
       panelClass: 'dialog-container-custom'
     });
 
@@ -605,6 +609,8 @@ export class CompaniesComponent implements OnInit, AfterViewInit {
   editCompany(company: Company): void {
     const dialogRef = this.dialog.open(AddCompanyDialogComponent, {
       data: company,
+      width: '650px',
+      maxWidth: '95vw',
       panelClass: 'dialog-container-custom'
     });
 

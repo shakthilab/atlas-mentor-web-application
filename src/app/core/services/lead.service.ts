@@ -118,4 +118,26 @@ export class LeadService {
   updateStudentPriority(id: number, payload: { priority?: string; prioritySubCategory?: string }): Observable<any> {
     return this.http.put<any>(`${environment.apiUrl}/students/${id}/priority`, payload);
   }
+
+  // ==================== LEAD-TO-STUDENT CONVERSION APPROVAL GATE ====================
+  // Genuinely new, separate from the payment negotiation — see LeadConversionService on the
+  // backend. Partner-facing: moves a lead from LEAD to PENDING_CONVERSION_APPROVAL.
+  requestConversion(id: number): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/students/${id}/request-conversion`, {});
+  }
+
+  // Admin's review queue — each row carries both the lead's details and its current payout
+  // status, since Admin needs both to decide.
+  getPendingConversions(): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/admin/pending-conversions`);
+  }
+
+  approveConversion(id: number): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/admin/pending-conversions/${id}/approve`, {});
+  }
+
+  // reason is optional — surfaced back to the partner so a bare rejection isn't a dead end.
+  rejectConversion(id: number, reason?: string): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/admin/pending-conversions/${id}/reject`, reason ? { reason } : {});
+  }
 }

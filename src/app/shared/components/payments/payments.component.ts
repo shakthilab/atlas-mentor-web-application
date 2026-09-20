@@ -3,9 +3,13 @@ import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { NotificationService } from '../../../core/services/notification.service';
-import { StudentService, Payout } from '../../../core/services/student.service';
+import { PartnerService, PayoutSummary } from '../../../core/services/partner.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { Payout } from '../../../core/services/student.service';
 import { PaymentDetailsDialogComponent } from './payment-details-dialog/payment-details-dialog.component';
+import { AddPaymentDialogComponent } from './add-payment-dialog/add-payment-dialog.component';
 import { TranslateService } from '@ngx-translate/core';
+import { getPayoutBadgeClass, getPayoutStageDisplay } from '../../../core/utils/payout-status.utils';
 
 export interface Payment {
   id: number;
@@ -16,16 +20,109 @@ export interface Payment {
   assignedAvatar: string;
   paid: string;
   balance: string;
+  paidAmount?: number;
+  balanceAmount?: number;
+  assignedAmount?: number;
+  currencyCode?: string;
+  currencySymbol?: string;
+  paidCurrencyCode?: string;
+  paidCurrencySymbol?: string;
   studentStatus: 'active' | 'inactive';
-  paymentStatus: 'paid' | 'pending' | 'overdue';
-  approval: 'approved' | 'pending' | 'rejected';
+  paymentStatus: 'paid' | 'pending' | 'overdue' | 'countered';
+  approval: string;
   date: string;
+  // Raw payout status from the backend (PENDING/AMOUNT_ASSIGNED/.../DISPUTE/COUNTERED/
+  // ACCEPTED/REJECTED) — kept alongside the display-mapped `paymentStatus` above because
+  // dispute actions need to branch on the exact status, not the display bucket.
+  rawStatus?: string;
+  disputeReason?: string;
+  disputeResponse?: string;
+  disputeAmount?: number;
+  disputedAt?: string;
+  disputedBy?: { id: number; username: string; email: string; role: string };
+  disputeRound?: number;
+  acceptedAt?: string;
+  acceptedBy?: any;
+  user?: { id: number; username: string; email: string; role: string };
 }
 
 @Component({
   selector: 'app-payments',
   template: `
     <div class="table-container">
+      <!-- Payouts Header & KPI Cards Section -->
+      <div class="payouts-header-section m-b-24">
+        <div class="payouts-title-row m-b-8">
+          <h2 class="payouts-title m-b-0 d-inline-flex align-items-center flex-wrap gap-12">
+            <span>{{ (isAdminView ? 'payments.adminPayoutsTitle' : 'payments.myPayouts') | translate }}</span>
+            <span class="company-badge">{{ isAdminView ? ('payments.adminWorkspace' | translate) : entityName }}</span>
+          </h2>
+        </div>
+        <p class="payouts-subtitle text-muted m-b-24">{{ (isAdminView ? 'payments.adminPayoutsSubtitle' : 'payments.payoutsSubtitle') | translate }}</p>
+
+        <!-- KPI Cards Grid -->
+        <div class="payouts-kpi-grid">
+          <!-- Card 1: Total assigned -->
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">{{ 'payments.totalAssigned' | translate }}</span>
+              <div class="kpi-icon-wrapper blue">
+                <i-tabler name="currency-dollar" class="icon-18"></i-tabler>
+              </div>
+            </div>
+            <div class="kpi-middle">
+              <span class="kpi-value">{{ formatAmount(totalAssignedAmount) }}</span>
+              <span class="kpi-trend trend-up">
+                <i-tabler name="arrow-up-right" class="icon-14 m-r-2"></i-tabler>{{ totalAssignedTrend }}
+              </span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-subtext">{{ 'payments.vsLastMonth' | translate }}</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Total paid -->
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">{{ 'payments.totalPaid' | translate }}</span>
+              <div class="kpi-icon-wrapper green">
+                <i-tabler name="report-money" class="icon-18"></i-tabler>
+              </div>
+            </div>
+            <div class="kpi-middle">
+              <span class="kpi-value">{{ formatAmount(totalPaidAmount) }}</span>
+              <span class="kpi-trend trend-green">
+                <i-tabler name="arrow-up-right" class="icon-14 m-r-2"></i-tabler>{{ totalPaidTrend }}
+              </span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-subtext">{{ 'payments.vsLastMonth' | translate }}</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Total pending — shown to everyone (admin and partner alike). Exactly
+               3 KPI cards total now; the earlier admin-only "Needs Attention"/dispute-count
+               card is gone (nothing else in the app depended on it — see the report). -->
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">{{ 'payments.totalPending' | translate }}</span>
+              <div class="kpi-icon-wrapper orange">
+                <i-tabler name="clock" class="icon-18"></i-tabler>
+              </div>
+            </div>
+            <div class="kpi-middle">
+              <span class="kpi-value">{{ formatAmount(totalPendingAmount) }}</span>
+              <span class="kpi-trend trend-amber">
+                <i-tabler name="arrow-up-right" class="icon-14 m-r-2"></i-tabler>{{ pendingPayoutsCount }} payouts
+              </span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-subtext">{{ 'payments.inProgress' | translate }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
           <mat-card-title>
@@ -44,10 +141,6 @@ export interface Payment {
                 <i-tabler name="layout-grid" class="icon-18"></i-tabler>
               </button>
             </div>
-            <button mat-flat-button color="primary" class="d-flex align-items-center add-btn desktop-add-btn" (click)="addPayment()">
-              <i-tabler name="plus" class="icon-18 m-r-4"></i-tabler>
-              <span class="add-btn-text">{{ 'payments.addPayment' | translate }}</span>
-            </button>
           </div>
         </mat-card-header>
 
@@ -105,14 +198,14 @@ export interface Payment {
               <ng-container matColumnDef="paid">
                 <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colPaid' | translate }}</th>
                 <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ element.paid }}</span>
+                  <span class="d-block f-w-500 text-dark f-s-13">{{ formatAmount(element.paidAmount || 0) }}</span>
                 </td>
               </ng-container>
 
               <ng-container matColumnDef="balance">
                 <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colBalance' | translate }}</th>
                 <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ element.balance }}</span>
+                  <span class="d-block f-w-500 text-dark f-s-13">{{ formatAmount(element.balanceAmount || 0) }}</span>
                 </td>
               </ng-container>
 
@@ -137,8 +230,8 @@ export interface Payment {
               <ng-container matColumnDef="approval">
                 <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colApproval' | translate }}</th>
                 <td mat-cell *matCellDef="let element">
-                  <span class="status-badge" [ngClass]="element.approval">
-                    {{ element.approval | titlecase }}
+                  <span class="status-badge" [ngClass]="getApprovalBadgeClass(element)">
+                    {{ element.approval }}
                   </span>
                 </td>
               </ng-container>
@@ -212,13 +305,13 @@ export interface Payment {
                 </div>
 
                 <div class="d-flex align-items-center justify-content-between m-b-12">
-                  <span class="f-s-13 text-muted">{{ 'payments.colPaid' | translate }}: <span class="text-dark f-w-500">{{ element.paid }}</span></span>
-                  <span class="f-s-13 text-muted">{{ 'payments.colBalance' | translate }}: <span class="text-dark f-w-500">{{ element.balance }}</span></span>
+                  <span class="f-s-13 text-muted">{{ 'payments.colPaid' | translate }}: <span class="text-dark f-w-500">{{ formatAmount(element.paidAmount || 0) }}</span></span>
+                  <span class="f-s-13 text-muted">{{ 'payments.colBalance' | translate }}: <span class="text-dark f-w-500">{{ formatAmount(element.balanceAmount || 0) }}</span></span>
                 </div>
 
                 <div class="d-flex align-items-center justify-content-between m-b-16">
                   <span class="status-badge" [ngClass]="element.paymentStatus">{{ element.paymentStatus | titlecase }}</span>
-                  <span class="status-badge" [ngClass]="element.approval">{{ element.approval | titlecase }}</span>
+                  <span class="status-badge" [ngClass]="getApprovalBadgeClass(element)">{{ element.approval }}</span>
                 </div>
 
                 <mat-divider class="m-b-12"></mat-divider>
@@ -231,21 +324,14 @@ export interface Payment {
           </div>
 
           <mat-paginator *ngIf="!isLoading && !hasError && dataSource.filteredData.length > 0"
-                         [length]="totalElements"
                          [pageSize]="pageSize"
                          [pageSizeOptions]="[5, 10, 15]"
-                         (page)="pageChanged($event)"
                          showFirstLastButtons
                          class="p-y-12">
           </mat-paginator>
         </mat-card-content>
       </mat-card>
     </div>
-
-    <!-- Mobile FAB -->
-    <button mat-fab color="primary" class="payment-mobile-fab" (click)="addPayment()" [attr.aria-label]="'payments.addPayment' | translate">
-      <i-tabler name="plus" class="icon-24"></i-tabler>
-    </button>
   `,
   styles: [`
     .table-container {
@@ -279,6 +365,39 @@ export interface Payment {
       }
     }
 
+    .currency-toggle {
+      background-color: #ffffff;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      overflow: hidden;
+      display: flex;
+      padding: 2px;
+      gap: 2px;
+
+      .currency-btn {
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #475569;
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &.active {
+          background-color: #0f172a;
+          color: #ffffff;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        &:hover:not(.active) {
+          background-color: #f1f5f9;
+          color: #0f172a;
+        }
+      }
+    }
+
     .table-responsive { width: 100%; overflow-x: auto; }
     table { min-width: 1050px; }
     .payment-row { transition: background-color 0.2s ease; cursor: pointer; &:hover { background-color: #f8fafc; } }
@@ -308,7 +427,7 @@ export interface Payment {
     .status-badge {
       display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 6px; text-transform: capitalize;
       &.active, &.paid, &.approved { background-color: rgba(19, 222, 185, 0.1); color: #13deb9; }
-      &.pending { background-color: rgba(255, 174, 31, 0.1); color: #ffae1f; }
+      &.pending, &.countered { background-color: rgba(255, 174, 31, 0.1); color: #ffae1f; }
       &.inactive, &.overdue, &.rejected { background-color: rgba(250, 137, 107, 0.1); color: #fa896b; }
     }
 
@@ -345,13 +464,168 @@ export interface Payment {
       to { transform: scale(1); opacity: 1; }
     }
 
+    /* Top Payouts Section & KPI Cards */
+    .payouts-header-section {
+      margin-bottom: 24px;
+    }
+
+    .payouts-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+
+    .company-badge {
+      background-color: #f1f0ea;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+      vertical-align: middle;
+    }
+
+    .payouts-subtitle {
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .payouts-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+
+      @media (max-width: 992px) {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      @media (max-width: 576px) {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.04);
+      }
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .kpi-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: #64748b;
+    }
+
+    .kpi-icon-wrapper {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &.blue {
+        border: 1.5px solid #0284c7;
+        color: #0284c7;
+      }
+
+      &.green {
+        border: 1.5px solid #10b981;
+        color: #10b981;
+      }
+
+      &.orange {
+        border: 1.5px solid #d97706;
+        color: #d97706;
+      }
+
+      &.red {
+        border: 1.5px solid #ef4444;
+        color: #ef4444;
+      }
+    }
+
+    .kpi-middle {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+    }
+
+    .kpi-trend {
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+
+      &.trend-up {
+        color: #0284c7;
+      }
+      &.trend-green {
+        color: #10b981;
+      }
+      &.trend-amber {
+        color: #d97706;
+      }
+      &.trend-red {
+        color: #ef4444;
+      }
+    }
+
+    .kpi-subtext {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
     :host-context(.dark-theme) {
+      .payouts-title { color: #f8fafc; }
+      .company-badge { background-color: var(--dark-hoverbgcolor); color: #cbd5e1; }
+      .payouts-subtitle { color: #94a3b8; }
+      .kpi-card {
+        background-color: var(--dark-sidebarbg);
+        border-color: var(--dark-formborderColor);
+      }
+      .kpi-label { color: #94a3b8; }
+      .kpi-value { color: #f8fafc; }
+      .kpi-subtext { color: #64748b; }
       .payment-row:hover { background-color: var(--dark-hoverbgcolor); }
+      .currency-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .currency-btn { color: #94a3b8; &.active { background-color: #38bdf8; color: #0f172a; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); color: #f8fafc; } } }
       .search-box { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .search-input { color: #f8fafc; } }
       .view-mode-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .toggle-btn { color: #94a3b8; &.active { background-color: #2D2E32; color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } } }
       .status-badge {
         &.active, &.paid, &.approved { background-color: rgba(19, 222, 185, 0.2); color: #80f1d4; }
-        &.pending { background-color: rgba(255, 174, 31, 0.2); color: #ffe082; }
+        &.pending, &.countered { background-color: rgba(255, 174, 31, 0.2); color: #ffe082; }
         &.inactive, &.overdue, &.rejected { background-color: rgba(250, 137, 107, 0.2); color: #ffab91; }
       }
     }
@@ -359,44 +633,126 @@ export interface Payment {
 })
 export class PaymentsComponent implements OnInit, AfterViewInit {
   viewMode: 'table' | 'card' = 'table';
+  selectedCurrency: 'USD' | 'INR' = 'INR';
   displayedColumns: string[] = ['studentName', 'source', 'assigned', 'paid', 'balance', 'studentStatus', 'paymentStatus', 'approval', 'date', 'actions'];
   dataSource = new MatTableDataSource<Payment>([]);
+  rawPayouts: Payout[] = [];
+  // Authoritative source for the 3 KPI cards — server-computed, role-scoped identically to
+  // getPayouts(). Null until it loads; the KPI getters fall back to summing rawPayouts in
+  // that case (and if the call fails) so the cards degrade gracefully instead of blanking.
+  payoutSummary: PayoutSummary | null = null;
 
   isLoading = false;
   hasError = false;
   totalElements = 0;
   pageSize = 10;
-  currentPage = 0;
   searchQuery = '';
 
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  get currencySymbol(): string {
+    return this.selectedCurrency === 'INR' ? '₹' : '$';
+  }
+
+  // Amounts from the API are already in the account's base currency (INR) — no FX
+  // conversion is applied here, just symbol + locale formatting.
+  formatAmount(amount: number): string {
+    return this.currencySymbol + (amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // mat-paginator only renders once there's data (it's behind *ngIf), so a plain
+  // @ViewChild wouldn't be set yet by ngAfterViewInit on first load. A setter-based query
+  // re-attaches it to the data source whenever the element appears.
+  @ViewChild(MatPaginator) set paginator(mp: MatPaginator) {
+    if (mp) {
+      this.dataSource.paginator = mp;
+    }
+  }
 
   constructor(
     private notificationService: NotificationService,
-    private studentService: StudentService,
+    private partnerService: PartnerService,
+    private authService: AuthService,
     private dialog: MatDialog,
     private translate: TranslateService
   ) {}
+
+  get isAdminView(): boolean {
+    const role = (this.authService.currentUserValue?.role || '').toUpperCase();
+    return role === 'ADMIN' || role === 'MANAGER' || role === 'BRANCH_PARTNER' || role === 'ADMINISTRATIVE_ASSISTANT';
+  }
+
+  get entityName(): string {
+    const role = (this.authService.currentUserValue?.role || '').toUpperCase();
+    if (role === 'COMPANY') return 'Company';
+    if (role === 'REFERRAL') return 'Referral';
+    return 'Partner';
+  }
+
+  // All 4 KPI figures prefer payoutSummary (server-computed, always the caller's full scoped
+  // set) and fall back to summing rawPayouts (the currently-loaded list) only if the summary
+  // call hasn't returned yet or failed. The two sources agree by construction — the backend
+  // computes both from the identical scoped query — this is a display fallback, not a second
+  // independent calculation.
+  get totalAssignedAmount(): number {
+    if (this.payoutSummary) return this.payoutSummary.totalAssigned;
+    if (!this.rawPayouts || this.rawPayouts.length === 0) return 0;
+    return this.rawPayouts.reduce((acc, p) => acc + (p.assignedAmount ?? ((p.paidAmount || 0) + (p.balanceAmount || 0))), 0);
+  }
+
+  get totalAssignedTrend(): string {
+    return '0%';
+  }
+
+  get totalPaidAmount(): number {
+    if (this.payoutSummary) return this.payoutSummary.totalPaid;
+    if (!this.rawPayouts || this.rawPayouts.length === 0) return 0;
+    return this.rawPayouts.reduce((acc, p) => acc + (p.paidAmount || 0), 0);
+  }
+
+  get totalPaidTrend(): string {
+    return '0%';
+  }
+
+  // Total Assigned - Total Paid === Total Pending always holds: when payoutSummary is the
+  // source, the backend derives all three from the same per-payout figures (see
+  // ClientPayoutService.getPayoutSummary), not three independent sums; the rawPayouts
+  // fallback below preserves the identity too, since balanceAmount is itself always
+  // assignedAmount - paidAmount server-side (ClientPayout.getBalanceAmount()).
+  get totalPendingAmount(): number {
+    if (this.payoutSummary) return this.payoutSummary.totalPending;
+    if (!this.rawPayouts || this.rawPayouts.length === 0) return 0;
+    return this.rawPayouts.reduce((acc, p) => acc + (p.balanceAmount || 0), 0);
+  }
+
+  get pendingPayoutsCount(): number {
+    if (this.payoutSummary) return this.payoutSummary.pendingPayoutCount;
+    if (!this.rawPayouts || this.rawPayouts.length === 0) return 0;
+    return this.rawPayouts.filter(p => (p.balanceAmount || 0) > 0).length;
+  }
 
   ngOnInit(): void {
     this.loadPayments();
   }
 
   ngAfterViewInit(): void {
-    // Custom pagination handled via pageChanged event
+    // getPayouts() returns the full, role-scoped list in one shot (no server-side paging),
+    // so pagination is handled client-side by MatTableDataSource via the paginator setter above.
   }
 
   loadPayments(): void {
     this.isLoading = true;
     this.hasError = false;
-    this.studentService.getPaymentsByReferralCompany(this.currentPage, this.pageSize).subscribe({
-      next: (data) => {
+    // Role-scoped on the backend: admin/manager/branch_partner/administrative_assistant see
+    // every payout, referral/company see only their own — same endpoint works for every route
+    // this shared component is used from (admin, referral, company).
+    this.partnerService.getPayouts().subscribe({
+      next: (payouts) => {
         this.isLoading = false;
-        if (data && data.payouts && Array.isArray(data.payouts)) {
-          this.dataSource.data = data.payouts.map(p => this.mapToPayment(p));
-          // Since the API doesn't return totalElements currently, we'll fall back to array length
-          this.totalElements = data.payouts.length; 
+        if (Array.isArray(payouts)) {
+          this.rawPayouts = payouts;
+          this.dataSource.data = payouts.map(p => this.mapToPayment(p));
+          this.totalElements = payouts.length;
         } else {
+          this.rawPayouts = [];
           this.dataSource.data = [];
           this.totalElements = 0;
         }
@@ -408,14 +764,31 @@ export class PaymentsComponent implements OnInit, AfterViewInit {
         this.notificationService.showErrorToast(this.translate.instant('payments.toast.loadFailed'), this.translate.instant('employees.toast.errorTitle'));
       }
     });
+
+    // Separate call, not derived from the list response above — server-scoped identically,
+    // but always reflects the caller's FULL scoped set even if the list is ever paginated
+    // server-side later. Failure here just means the KPI getters fall back to summing
+    // rawPayouts (see below) rather than failing the whole page.
+    this.partnerService.getPayoutSummary().subscribe({
+      next: (summary) => { this.payoutSummary = summary; },
+      error: (err) => {
+        console.error('Error fetching payout summary:', err);
+        this.payoutSummary = null;
+      }
+    });
   }
 
   mapToPayment(payout: Payout): Payment {
     const avatarIndex = (payout.studentId % 4) + 1;
     const assignedIndex = ((payout.user?.id || 1) % 4) + 1;
-    
+
     const rawDate = payout.disputedAt || payout.respondedAt || payout.createdAt;
     const formattedDate = rawDate ? new Date(rawDate).toLocaleDateString() : 'N/A';
+
+    const paidVal = payout.paidAmount || 0;
+    const balanceVal = payout.balanceAmount || 0;
+    const assignedVal = payout.assignedAmount ?? (paidVal + balanceVal);
+    const symbol = payout.currencySymbol || '₹';
 
     return {
       id: payout.id,
@@ -424,30 +797,43 @@ export class PaymentsComponent implements OnInit, AfterViewInit {
       source: payout.sourceType || 'UNKNOWN',
       assigned: payout.user?.username || 'Unassigned',
       assignedAvatar: `/assets/images/profile/user-${assignedIndex}.jpg`,
-      paid: `$${payout.paidAmount || 0}`,
-      balance: `$${payout.balanceAmount || 0}`,
+      paid: `${payout.paidCurrencySymbol || symbol}${paidVal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      balance: `${symbol}${balanceVal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      paidAmount: paidVal,
+      balanceAmount: balanceVal,
+      assignedAmount: assignedVal,
+      currencyCode: payout.currencyCode,
+      currencySymbol: payout.currencySymbol,
+      paidCurrencyCode: payout.paidCurrencyCode,
+      paidCurrencySymbol: payout.paidCurrencySymbol,
       studentStatus: 'active', // Placeholder as not in API
-      paymentStatus: this.mapStatus(payout.payoutStatus) as any,
-      approval: payout.paymentStageDisplay as any || 'Pending',
-      date: formattedDate
+      paymentStatus: this.mapStatus(payout.payoutStatus, payout) as any,
+      approval: getPayoutStageDisplay(payout),
+      date: formattedDate,
+      rawStatus: payout.payoutStatus,
+      disputeReason: payout.disputeReason,
+      disputeResponse: payout.disputeResponse,
+      disputeAmount: payout.disputeAmount,
+      disputedAt: payout.disputedAt,
+      disputedBy: payout.disputedBy,
+      disputeRound: payout.disputeRound,
+      acceptedAt: payout.acceptedAt,
+      acceptedBy: payout.acceptedBy
     };
   }
 
-  mapStatus(status: string): string {
-    if (!status) return 'pending';
-    switch(status.toUpperCase()) {
-      case 'PAID': return 'paid';
-      case 'REJECTED': return 'rejected';
-      case 'DISPUTE': return 'overdue';
-      case 'PENDING': return 'pending';
-      default: return 'pending';
-    }
+  mapStatus(status: string, payout?: any): string {
+    return getPayoutBadgeClass(status, payout);
   }
 
-  pageChanged(event: any): void {
-    this.currentPage = event.pageIndex;
-    this.pageSize = event.pageSize;
-    this.loadPayments();
+  getApprovalBadgeClass(element: Payment): string {
+    const st = (element.rawStatus || '').toUpperCase();
+    if (st === 'PAID' || (element.paidAmount && element.paidAmount > 0 && element.balanceAmount === 0)) return 'paid';
+    if (st === 'DISPUTE' || st === 'REJECTED') return 'rejected';
+    if (st === 'COUNTERED') return 'countered';
+    if (element.acceptedAt || element.acceptedBy || st === 'ACCEPTED') return 'paid';
+    if (element.paidAmount && element.paidAmount > 0) return 'active';
+    return 'pending';
   }
 
   applyFilter(event: Event): void {
@@ -456,22 +842,85 @@ export class PaymentsComponent implements OnInit, AfterViewInit {
   }
 
   addPayment(): void {
-    this.notificationService.showSuccessToast(this.translate.instant('payments.toast.created'), this.translate.instant('common.success'));
+    setTimeout(() => {
+      const dialogRef = this.dialog.open(AddPaymentDialogComponent, {
+        width: '600px',
+        maxWidth: 'calc(100vw - 32px)',
+        panelClass: 'add-payment-dialog',
+        disableClose: true
+      });
+
+      dialogRef.afterClosed().subscribe((result: any) => {
+        if (result) {
+          this.dataSource.data = [result, ...this.dataSource.data];
+          this.totalElements = this.dataSource.data.length;
+        }
+      });
+    }, 0);
   }
 
   viewDetails(payment: Payment): void {
-    this.dialog.open(PaymentDetailsDialogComponent, {
-      data: payment,
-      width: '500px',
-      panelClass: 'payment-details-dialog'
-    });
+    setTimeout(() => {
+      const dialogRef = this.dialog.open(PaymentDetailsDialogComponent, {
+        data: {
+          payment,
+          currencySymbol: this.currencySymbol,
+          selectedCurrency: this.selectedCurrency
+        },
+        width: '540px',
+        maxWidth: '100vw',
+        height: '100vh',
+        position: { right: '0', top: '0' },
+        panelClass: 'slide-over-dialog'
+      });
+
+      // A truthy result means a dispute action (accept/reject/counter) went through —
+      // reload from the server rather than patch the row locally, since accepting/rejecting
+      // can also change paidAmount/balanceAmount elsewhere on the payout.
+      dialogRef.afterClosed().subscribe((updatedPayout) => {
+        if (updatedPayout) {
+          this.loadPayments();
+        }
+      });
+    }, 0);
   }
 
   editPayment(payment: Payment): void {
-    this.notificationService.showSuccessToast(this.translate.instant('payments.toast.updatesSaved', { name: payment.studentName }), this.translate.instant('payments.toast.savedTitle'));
+    setTimeout(() => {
+      const dialogRef = this.dialog.open(AddPaymentDialogComponent, {
+        width: '600px',
+        maxWidth: 'calc(100vw - 32px)',
+        data: payment,
+        panelClass: 'add-payment-dialog',
+        disableClose: true
+      });
+
+      dialogRef.afterClosed().subscribe((result: any) => {
+        if (result) {
+          const index = this.dataSource.data.findIndex(p => p.id === payment.id);
+          if (index !== -1) {
+            const updated = [...this.dataSource.data];
+            updated[index] = { ...payment, ...result };
+            this.dataSource.data = updated;
+          }
+        }
+      });
+    }, 0);
   }
 
   deletePayment(payment: Payment): void {
-    this.notificationService.showErrorToast(this.translate.instant('payments.toast.deleted', { name: payment.studentName }), this.translate.instant('leads.toast.deleted'));
+    setTimeout(() => {
+      this.notificationService.showErrorPopup(
+        this.translate.instant('payments.confirmDeleteMessage', { name: payment.studentName }) || `Are you sure you want to delete payment record for ${payment.studentName}?`,
+        this.translate.instant('employees.confirmDeleteTitle') || 'Confirm Deletion',
+        this.translate.instant('common.delete') || 'Delete'
+      ).subscribe((confirmed) => {
+        if (confirmed) {
+          this.dataSource.data = this.dataSource.data.filter(p => p.id !== payment.id);
+          this.totalElements = this.dataSource.data.length;
+          this.notificationService.showSuccessToast(this.translate.instant('payments.toast.deleted', { name: payment.studentName }), this.translate.instant('common.success'));
+        }
+      });
+    }, 0);
   }
 }

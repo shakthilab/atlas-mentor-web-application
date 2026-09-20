@@ -29,7 +29,7 @@ export class AppNavItemComponent implements OnChanges {
     if (!route) return false;
     
     // For main dashboards, require exact match to prevent false positives for sub-pages
-    const exactRoutes = ['/employee', '/admin', '/manager', '/student'];
+    const exactRoutes = ['/admin', '/student', '/employee', '/manager', '/branch-partner', '/company', '/referral'];
     if (exactRoutes.includes(route)) {
       return this.router.isActive(route, true);
     }

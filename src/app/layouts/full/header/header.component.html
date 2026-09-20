@@ -8,10 +8,12 @@
     {{ screenTitleKey ? ((screenTitleKey | translate) !== screenTitleKey ? (screenTitleKey | translate) : (screenTitleFallback || 'Atlas Mentor')) : (screenTitleFallback || 'Atlas Mentor') }}
   </span>
 
-  <!-- Search Bar (Desktop) -->
-  <div class="search-bar-container d-none-mobile m-l-12">
-    <i-tabler name="search" class="icon-18 search-icon"></i-tabler>
-    <input type="text" [placeholder]="'header.searchPlaceholder' | translate" class="search-input" />
+  <!-- Header Greeting Widget (Desktop & Tablet) -->
+  <div class="header-greeting-container d-none-mobile m-l-16">
+    <div class="header-date">{{ currentDateFormatted }}</div>
+    <div class="header-greeting-text">
+      {{ timeBasedGreetingKey | translate }}, <span class="user-name-bold">{{ userDisplayName }}</span>
+    </div>
   </div>
 
   <span class="flex-1-auto"></span>

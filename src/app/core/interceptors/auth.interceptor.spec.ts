@@ -89,4 +89,25 @@ describe('AuthInterceptor cross-tab refresh coordination', () => {
       error: (err) => done.fail(err)
     });
   });
+
+  it('attaches Authorization token header to public endpoints like /api/universities when user is logged in', (done) => {
+    authServiceSpy.getToken.and.returnValue('valid-user-token');
+    const interceptor = makeInterceptor();
+    const req = new HttpRequest('GET', '/api/universities');
+
+    const handler: HttpHandler = {
+      handle: (handledReq: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+        expect(handledReq.headers.get('Authorization')).toBe('Bearer valid-user-token');
+        return of(new HttpResponse({ status: 200, body: { data: [] } }));
+      }
+    };
+
+    interceptor.intercept(req, handler).subscribe({
+      next: (res) => {
+        expect(res).toBeTruthy();
+        done();
+      },
+      error: (err) => done.fail(err)
+    });
+  });
 });

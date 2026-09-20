@@ -249,7 +249,11 @@ import { LEAD_PRIORITY_TIERS, LEAD_BACKGROUND_OPTIONS, getSubCategoriesForTier, 
 
           <!-- STEP 2: Destination Details -->
           <ng-container *ngIf="currentStep === 2" formGroupName="destinationDetails">
-            <div class="row">
+            <div *ngIf="isPartnerRole && hasNoUniversityRates" class="no-rates-banner d-flex align-items-center m-b-20">
+              <i-tabler name="alert-triangle" class="icon-18 m-r-8"></i-tabler>
+              <span>No university rates configured yet — contact Admin.</span>
+            </div>
+            <div class="row" [class.disabled-fieldset]="isPartnerRole && hasNoUniversityRates">
               <div class="col-sm-6 m-b-24">
                 <mat-label class="field-label d-block">DESTINATION COUNTRY</mat-label>
                 <mat-form-field appearance="outline" class="w-100 custom-field" subscriptSizing="dynamic">
@@ -564,6 +568,11 @@ import { LEAD_PRIORITY_TIERS, LEAD_BACKGROUND_OPTIONS, getSubCategoriesForTier, 
     </div>
   `,
   styles: [`
+    .no-rates-banner {
+      padding: 12px 16px; border-radius: 8px; background: rgba(250, 137, 107, 0.1);
+      color: #b45309; font-size: 13px; font-weight: 500;
+    }
+    .disabled-fieldset { opacity: 0.5; pointer-events: none; }
     .onboarding-container {
       height: 100%;
       width: 100%;
@@ -1333,6 +1342,13 @@ export class AddLeadDialogComponent implements OnInit {
   isEditMode = false;
   dialogTitle = 'Add New Student';
 
+  // Zero-rates empty state (D3): only relevant for a REFERRAL/COMPANY caller — the country/
+  // university dropdowns are already scoped server-side for them (see
+  // MasterDataService.getUniversitiesByCountry), so this is purely the up-front "nothing to
+  // pick from at all" check, checked once via the same forPartner-scoped endpoint.
+  isPartnerRole = false;
+  hasNoUniversityRates = false;
+
   requiredDocs: { name: string; file?: File | null; uploadedUrl?: string; serverDoc?: any }[] = [
     { name: 'Passport' },
     { name: '10th Marksheet' },
@@ -1398,6 +1414,15 @@ export class AddLeadDialogComponent implements OnInit {
     this.loadBranches();
     this.loadCountries();
     this.loadLeadSources();
+
+    const role = (this.authService.currentUserValue?.role || '').toUpperCase();
+    this.isPartnerRole = role === 'REFERRAL' || role === 'COMPANY';
+    if (this.isPartnerRole) {
+      this.masterData.getUniversitiesForPartner().subscribe({
+        next: res => { this.hasNoUniversityRates = !res?.data || res.data.length === 0; },
+        error: () => { this.hasNoUniversityRates = false; }
+      });
+    }
 
     if (this.data) {
       this.isEditMode = true;

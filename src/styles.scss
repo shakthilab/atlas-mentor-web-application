@@ -59,6 +59,25 @@
   }
 }
 
+.dialog-container-custom {
+  width: 650px !important;
+  max-width: 95vw !important;
+
+  .mat-mdc-dialog-container {
+    padding: 0 !important;
+    width: 100% !important;
+
+    .mdc-dialog__surface {
+      border-radius: 16px !important;
+      max-height: 90vh !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden !important;
+      width: 100% !important;
+    }
+  }
+}
+
 .comment-popup-dialog-panel {
   .mat-mdc-dialog-container {
     .mdc-dialog__surface {

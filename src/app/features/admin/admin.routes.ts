@@ -14,11 +14,13 @@ import { ResourcesComponent } from '../../shared/components/resources/resources.
 import { HierarchyComponent } from '../../shared/components/hierarchy/hierarchy.component';
 import { TasksV2Component } from '../../shared/components/tasks-v2/tasks-v2.component';
 import { OfficeCamerasComponent } from '../../shared/components/office-cameras/office-cameras.component';
+import { PendingConversionsComponent } from '../../shared/components/pending-conversions/pending-conversions.component';
 
 
 export const adminRoutes: Routes = [
   { path: '', component: AdminDashboardComponent },
   { path: 'leads', component: LeadsComponent, data: { title: 'Leads' } },
+  { path: 'pending-conversions', component: PendingConversionsComponent, data: { title: 'Pending Conversions' } },
   { path: 'students', component: StudentsComponent, data: { title: 'Students' } },
   { path: 'tasks', component: TasksComponent, data: { title: 'Tasks' } },
   {

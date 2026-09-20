@@ -16,6 +16,7 @@
     "students": "Students",
     "employees": "Employees",
     "leads": "Leads",
+    "pendingConversions": "Pending Conversions",
     "tasks": "Tasks",
     "taskAccountability": "Tasks",
     "dailyAccountability": "Daily Accountability",
@@ -37,6 +38,9 @@
     "profile": "Profile"
   },
   "header": {
+    "goodMorning": "Good morning",
+    "goodAfternoon": "Good afternoon",
+    "goodEvening": "Good evening",
     "apps": "Apps",
     "chat": "Chat",
     "calendar": "Calendar",
@@ -748,7 +752,9 @@
     "addEmployee": "Add Employee",
     "colEmployee": "Employee",
     "colRole": "Role",
+    "colBranch": "Branch",
     "colPhone": "Phone",
+    "colStatus": "Status",
     "editDetails": "Edit details",
     "branchN": "Branch {{id}}",
     "roleN": "Role {{id}}",
@@ -915,6 +921,20 @@
     }
   },
   "payments": {
+    "myPayouts": "My payouts",
+    "payoutsSubtitle": "Track your referral commissions and review every payment decision in one place.",
+    "adminPayoutsTitle": "Referral & company payouts",
+    "adminWorkspace": "Admin workspace",
+    "adminPayoutsSubtitle": "Review commissions across every partner, record payments, and keep a clear audit trail.",
+    "totalAssigned": "Total assigned",
+    "totalPaid": "Total paid",
+    "totalPending": "Total pending",
+    "needsAttention": "Needs attention",
+    "vsLastMonth": "vs. last month",
+    "inProgress": "in progress",
+    "requireReview": "require review",
+    "payoutsCount": "{{count}} payouts",
+    "disputesCount": "{{count}} disputes",
     "title": "Payments Directory",
     "searchPlaceholder": "Search payments...",
     "addPayment": "Add Payment",
@@ -935,6 +955,34 @@
       "updatesSaved": "Updates saved for {{name}}.",
       "savedTitle": "Saved",
       "deleted": "Payment for {{name}} deleted."
+    },
+    "dispute": {
+      "sectionTitle": "Dispute",
+      "reason": "Reason",
+      "response": "Response",
+      "counterAmount": "Counter Amount",
+      "counterReason": "Reason for counter-offer",
+      "accept": "Accept",
+      "reject": "Reject",
+      "counter": "Counter-offer",
+      "acceptTitle": "Accept Dispute",
+      "rejectTitle": "Reject Dispute",
+      "counterTitle": "Submit Counter-offer",
+      "acceptPlaceholder": "Explain why you're accepting this dispute...",
+      "rejectPlaceholder": "Explain why you're rejecting this dispute...",
+      "counterPlaceholder": "Explain your counter-offer...",
+      "submitCounter": "Submit Counter-offer",
+      "reasonRequired": "This field is required.",
+      "counterAmountRequired": "A counter amount greater than 0 is required.",
+      "awaitingResolution": "Counter-offer submitted — awaiting response.",
+      "toast": {
+        "acceptSuccess": "Dispute accepted.",
+        "acceptFailed": "Failed to accept dispute.",
+        "rejectSuccess": "Dispute rejected.",
+        "rejectFailed": "Failed to reject dispute.",
+        "counterSuccess": "Counter-offer submitted.",
+        "counterFailed": "Failed to submit counter-offer."
+      }
     }
   },
   "resources": {

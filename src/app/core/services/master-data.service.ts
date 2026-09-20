@@ -47,6 +47,16 @@ export class MasterDataService {
     return this.http.get<{ success: boolean; data: MobileCountryCode[] }>(`${this.apiUrl}/mobile-country-codes`);
   }
 
+  getCurrencies(): Observable<{ currencyCode: string; currencySymbol: string }[]> {
+    return this.http.get<any>(`${this.apiUrl}/mobile-country-codes/currencies`).pipe(
+      map(res => {
+        if (Array.isArray(res)) return res;
+        if (res && Array.isArray(res.data)) return res.data;
+        return [];
+      })
+    );
+  }
+
   getBranches(includeInactive: boolean = true): Observable<{ success: boolean; data: Branch[] }> {
     let params = new HttpParams();
     if (includeInactive) {
@@ -92,6 +102,23 @@ export class MasterDataService {
 
   getCountries(): Observable<{ success: boolean; data: any[] }> {
     return this.http.get<{ success: boolean; data: any[] }>(`${this.apiUrl}/countries`);
+  }
+
+  // Scoped server-side exactly like getUniversitiesByCountry below: a REFERRAL/COMPANY caller's
+  // JWT narrows this to only the universities they hold a PartnerUniversityRate for; any other
+  // caller (Admin establishing new rates) gets the full active list. Never trust this scoping
+  // alone on its own for anything security-relevant — the backend independently rejects a lead
+  // submitted for an unrated university regardless of what this dropdown ever offered.
+  getUniversities(): Observable<{ success: boolean; data: any[] }> {
+    return this.http.get<{ success: boolean; data: any[] }>(`${this.apiUrl}/universities`);
+  }
+
+  // Same partner-scoping as getUniversities() above; used up front to detect a partner with
+  // zero configured rates at all, before rendering the country/university destination fields.
+  getUniversitiesForPartner(): Observable<{ success: boolean; data: any[] }> {
+    return this.http.get<{ success: boolean; data: any[] }>(`${this.apiUrl}/universities`, {
+      params: { forPartner: 'true' }
+    });
   }
 
   getUniversitiesByCountry(countryId: number): Observable<{ success: boolean; data: any[] }> {

@@ -11,6 +11,10 @@ import { HttpClient } from '@angular/common/http';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { environment } from '../../../../../environments/environment';
 import { DocumentViewDialogComponent } from '../document-view-dialog/document-view-dialog.component';
+import { AuthService } from '../../../../core/services/auth.service';
+import { LeadService } from '../../../../core/services/lead.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { ConfirmDialogComponent } from '../../confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-lead-details-dialog',
@@ -47,10 +51,17 @@ import { DocumentViewDialogComponent } from '../document-view-dialog/document-vi
           <div>
             <h3 class="mat-subtitle-1 f-w-600 m-b-4 f-s-18">{{ fullLead.fullName || fullLead.name || leadData.name }}</h3>
             <span class="f-s-14 text-muted d-block">{{ fullLead.courseName || fullLead.major || 'N/A' }}</span>
-            <span class="status-badge m-t-8" [ngClass]="(fullLead.status || 'pending').toLowerCase()">
+            <span class="status-badge m-t-8" [ngClass]="statusClass">
               {{ getStatusDisplayName(fullLead.status) }}
             </span>
           </div>
+        </div>
+
+        <!-- Rejection note: only present after Admin rejects a conversion request — the lead is
+             editable again, and this tells the partner what to fix before resubmitting. -->
+        <div *ngIf="fullLead.conversionRejectionReason" class="rejection-note d-flex m-b-20">
+          <i-tabler name="alert-triangle" class="icon-16 m-r-8 flex-shrink-0"></i-tabler>
+          <span><strong>Conversion was rejected:</strong> {{ fullLead.conversionRejectionReason }}</span>
         </div>
 
         <mat-tab-group class="custom-tab-group">
@@ -248,8 +259,11 @@ import { DocumentViewDialogComponent } from '../document-view-dialog/document-vi
         </mat-tab-group>
       </div>
 
-      <div class="d-flex justify-content-end align-items-center m-t-24">
+      <div class="d-flex justify-content-end align-items-center gap-12 m-t-24">
         <button mat-stroked-button (click)="closeDialog()" style="background: transparent; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 16px; cursor: pointer; font-weight: 500;">Close</button>
+        <button *ngIf="canConvertToStudent" mat-flat-button color="primary" (click)="convertToStudent()" style="border-radius: 6px; padding: 6px 16px; font-weight: 600;">
+          <i-tabler name="user-check" class="icon-16 m-r-6"></i-tabler> Convert to Student
+        </button>
       </div>
     </div>
   `,
@@ -311,6 +325,19 @@ import { DocumentViewDialogComponent } from '../document-view-dialog/document-vi
         background-color: rgba(255, 174, 31, 0.1);
         color: #ffae1f;
       }
+      &.pending-conversion-approval {
+        background-color: rgba(99, 102, 241, 0.1);
+        color: #6366f1;
+      }
+    }
+
+    .rejection-note {
+      background: rgba(250, 137, 107, 0.08);
+      border: 1px solid rgba(250, 137, 107, 0.25);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #b45309;
     }
 
     .priority-badge {
@@ -488,6 +515,15 @@ import { DocumentViewDialogComponent } from '../document-view-dialog/document-vi
           background-color: rgba(255, 174, 31, 0.2);
           color: #ffca70;
         }
+        &.pending-conversion-approval {
+          background-color: rgba(99, 102, 241, 0.2);
+          color: #a5b4fc;
+        }
+      }
+      .rejection-note {
+        background: rgba(250, 137, 107, 0.12);
+        border-color: rgba(250, 137, 107, 0.3);
+        color: #ffab91;
       }
       .priority-badge {
         &.p1 {
@@ -514,7 +550,10 @@ export class LeadDetailsDialogComponent implements OnInit {
     public dialogRef: MatDialogRef<LeadDetailsDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public leadData: any,
     private http: HttpClient,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private authService: AuthService,
+    private leadService: LeadService,
+    private notificationService: NotificationService
   ) { }
 
   ngOnInit(): void {
@@ -546,7 +585,49 @@ export class LeadDetailsDialogComponent implements OnInit {
     const s = status.toUpperCase();
     if (s === 'ENROLLED' || s === 'REGISTERED') return 'Enrolled';
     if (s === 'COMPLETED') return 'Completed';
+    if (s === 'PENDING_CONVERSION_APPROVAL') return 'Pending Admin Approval';
     return status;
+  }
+
+  get statusClass(): string {
+    return (this.fullLead?.status || 'pending').toLowerCase().replace(/_/g, '-');
+  }
+
+  get canConvertToStudent(): boolean {
+    if (!this.fullLead) return false;
+    const role = (this.authService.currentUserValue?.role || '').toUpperCase();
+    const isPartner = role === 'REFERRAL' || role === 'COMPANY';
+    return isPartner && (this.fullLead.status || '').toUpperCase() === 'LEAD';
+  }
+
+  convertToStudent(): void {
+    const leadId = this.fullLead?.id || this.leadData?.id;
+    if (!leadId) return;
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        title: 'Convert to Student?',
+        message: 'Submit this lead for Admin approval to become an active student?',
+        confirmText: 'Submit for Approval',
+        icon: 'user-check'
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (!confirmed) return;
+      this.leadService.requestConversion(leadId).subscribe({
+        next: () => {
+          this.notificationService.showSuccessToast('Submitted for Admin approval.', 'Success');
+          if (this.fullLead) this.fullLead.status = 'PENDING_CONVERSION_APPROVAL';
+          this.closeDialog();
+        },
+        error: (err) => {
+          const errorMessage = err.error?.message || err.message || 'Failed to submit for conversion.';
+          this.notificationService.showErrorPopup(errorMessage, 'Request Failed', 'Close').subscribe();
+        }
+      });
+    });
   }
 
   getQualificationName(qualification: string): string {

@@ -5,14 +5,22 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { NotificationService } from '../../../core/services/notification.service';
 import { LeadService } from '../../../core/services/lead.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { LeadDetailsDialogComponent } from './lead-details-dialog/lead-details-dialog.component';
 import { ReasonDialogComponent } from './reason-dialog/reason-dialog.component';
 import { AddLeadDialogComponent } from './add-lead-dialog/add-lead-dialog.component';
 import { ImportLeadsDialogComponent } from './import-leads-dialog/import-leads-dialog.component';
 import { MasterDataService } from '../../../core/services/master-data.service';
 import { SourceDialogComponent } from './source-dialog/source-dialog.component';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { getPriorityTierLabel, getPrioritySubCategoryLabel, LEAD_PRIORITY_TIERS, getSubCategoriesForTier } from '../../../shared/constants/lead-classification.constants';
 import { TranslateService } from '@ngx-translate/core';
+
+// A lead in PENDING_CONVERSION_APPROVAL is a machine-managed transitional status, entered only
+// via the dedicated "Convert to Student" action (LeadConversionService.requestConversion on the
+// backend), which stamps conversionRequestedAt/By and notifies Admin. It's deliberately excluded
+// from the generic status-editor dropdown below — picking it there wouldn't set any of that.
+const STATUS_HIDDEN_FROM_GENERIC_MENU = 'PENDING_CONVERSION_APPROVAL';
 
 export interface Lead {
   id?: number;
@@ -272,6 +280,10 @@ export interface Lead {
                       <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
                       <span>{{ 'leads.editLead' | translate }}</span>
                     </button>
+                    <button *ngIf="canConvertToStudent(element)" mat-menu-item (click)="convertToStudent(element)">
+                      <i-tabler name="user-check" class="icon-16 m-r-8"></i-tabler>
+                      <span>Convert to Student</span>
+                    </button>
                     <mat-divider></mat-divider>
                     <button mat-menu-item class="text-danger" (click)="deleteLead(element)">
                       <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
@@ -308,6 +320,10 @@ export interface Lead {
                       <button mat-menu-item (click)="editLead(element)">
                         <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
                         <span>{{ 'leads.editLead' | translate }}</span>
+                      </button>
+                      <button *ngIf="canConvertToStudent(element)" mat-menu-item (click)="convertToStudent(element)">
+                        <i-tabler name="user-check" class="icon-16 m-r-8"></i-tabler>
+                        <span>Convert to Student</span>
                       </button>
                       <mat-divider></mat-divider>
                       <button mat-menu-item class="text-danger" (click)="deleteLead(element)">
@@ -521,6 +537,11 @@ export interface Lead {
         background-color: rgba(45,46,50, 0.1);
         color: #2D2E32;
       }
+
+      &.pending-conversion-approval {
+        background-color: rgba(99, 102, 241, 0.1);
+        color: #6366f1;
+      }
     }
 
     .source-badge {
@@ -702,6 +723,11 @@ export interface Lead {
           background-color: #2D2E32 !important;
           box-shadow: 0 0 0 3px rgba(45, 46, 50, 0.15);
         }
+
+        &.pending-conversion-approval {
+          background-color: #6366f1 !important;
+          box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
       }
 
       .status-menu-text {
@@ -813,6 +839,10 @@ export interface Lead {
           background-color: rgba(45,46,50, 0.2);
           color: #a5a2ff;
         }
+        &.pending-conversion-approval {
+          background-color: rgba(99, 102, 241, 0.2);
+          color: #a5b4fc;
+        }
       }
       ::ng-deep .status-menu-panel {
         background-color: var(--dark-sidebarbg, #1e293b) !important;
@@ -848,6 +878,11 @@ export interface Lead {
           &.in-progress, &.document-submitted {
             background-color: #ffffff !important;
             box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+          }
+
+          &.pending-conversion-approval {
+            background-color: #a5b4fc !important;
+            box-shadow: 0 0 0 3px rgba(165, 180, 252, 0.2);
           }
         }
       }
@@ -960,7 +995,8 @@ export class LeadsComponent implements OnInit, AfterViewInit {
     private dialog: MatDialog,
     private route: ActivatedRoute,
     private masterDataService: MasterDataService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
@@ -977,7 +1013,9 @@ export class LeadsComponent implements OnInit, AfterViewInit {
   loadStudentStatuses(): void {
     this.leadService.getStudentStatuses().subscribe({
       next: (res) => {
-        this.availableStatuses = res.data || [];
+        // PENDING_CONVERSION_APPROVAL is reached only through the dedicated Convert-to-Student
+        // flow (see STATUS_HIDDEN_FROM_GENERIC_MENU above) — never offered as a manual pick here.
+        this.availableStatuses = (res.data || []).filter((s: any) => s.enum !== STATUS_HIDDEN_FROM_GENERIC_MENU);
       },
       error: (err) => {
         console.error('Failed to load student statuses:', err);
@@ -992,6 +1030,44 @@ export class LeadsComponent implements OnInit, AfterViewInit {
           { id: 8, enum: 'DOCUMENT_SUBMITTED', displayName: 'Document Submitted' }
         ];
       }
+    });
+  }
+
+  get isPartnerRole(): boolean {
+    const role = (this.authService.currentUserValue?.role || '').toUpperCase();
+    return role === 'REFERRAL' || role === 'COMPANY';
+  }
+
+  /** Own-lead-only, and only from plain LEAD status — matches LeadConversionService's own check
+   *  on the backend exactly, so this button is never shown for a state the API would reject. */
+  canConvertToStudent(lead: Lead): boolean {
+    return this.isPartnerRole && (lead.status || '').toUpperCase() === 'LEAD';
+  }
+
+  convertToStudent(lead: Lead): void {
+    if (!lead.id) return;
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        title: 'Convert to Student?',
+        message: 'Submit this lead for Admin approval to become an active student?',
+        confirmText: 'Submit for Approval',
+        icon: 'user-check'
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (!confirmed) return;
+      this.leadService.requestConversion(lead.id!).subscribe({
+        next: () => {
+          this.notificationService.showSuccessToast('Submitted for Admin approval.', 'Success');
+          this.loadLeads();
+        },
+        error: (err) => {
+          const errorMessage = err.error?.message || err.message || 'Failed to submit for conversion.';
+          this.notificationService.showErrorPopup(errorMessage, 'Request Failed', 'Close').subscribe();
+        }
+      });
     });
   }
 
