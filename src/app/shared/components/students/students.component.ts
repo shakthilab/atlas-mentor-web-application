@@ -10,6 +10,8 @@ import { StudentService, RegisteredStudentDto } from '../../../core/services/stu
 import { LeadService } from '../../../core/services/lead.service';
 import { StudentDetailsDialogComponent } from './student-details-dialog/student-details-dialog.component';
 import { AddLeadDialogComponent } from '../leads/add-lead-dialog/add-lead-dialog.component';
+import { TableColumn } from '../data-table/data-table.models';
+import { createSearchPredicate, encodeSearch } from '../data-table/table-filter.util';
 import { getPriorityTierLabel, getPrioritySubCategoryLabel, LEAD_PRIORITY_TIERS, getSubCategoriesForTier } from '../../constants/lead-classification.constants';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -28,6 +30,7 @@ export interface Student {
   country: string;
   university: string;
   joinedDate: string;
+  joinedDateRaw?: string;
   rawStatus?: string;
   isActive?: boolean;
   source?: string;
@@ -42,6 +45,13 @@ export interface Student {
 @Component({
   selector: 'app-students',
   template: `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Management</div>
+        <h1 class="page-title">Students Directory</h1>
+        <p class="page-sub">Track every enrolled and prospective student in one place.</p>
+      </div>
+    </div>
     <div class="table-container">
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
@@ -90,61 +100,25 @@ export interface Student {
             <span class="f-s-14 text-muted">{{ 'students.noRegisteredStudents' | translate }}</span>
           </div>
 
-          <div *ngIf="!isLoading && !hasError && dataSource.data.length > 0 && viewMode === 'table'" class="table-responsive view-container">
-            <table mat-table [dataSource]="dataSource" class="w-100">
-
-              <!-- Student Column -->
-              <ng-container matColumnDef="student">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'partnerDashboard.student' | translate }}</th>
-                <td mat-cell *matCellDef="let element" (click)="viewProfile(element)" class="cursor-pointer">
-                  <div class="d-flex align-items-center">
-                     <img [src]="element.avatar" class="rounded-circle m-r-12 object-cover" width="40" height="40" />
-                    <div>
-                      <span class="f-w-600 d-block text-dark f-s-14">{{ element.name }}</span>
-                      <span class="text-muted f-s-12 d-block">{{ element.major }}</span>
-                    </div>
-                  </div>
-                </td>
-              </ng-container>
-
-              <!-- Contact Info Column -->
-              <ng-container matColumnDef="contactInfo">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colContactInfo' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ element.email }}</span>
-                  <span class="text-muted f-s-12 d-block">{{ element.phone }}</span>
-                </td>
-              </ng-container>
-
-              <!-- Status Column -->
-              <ng-container matColumnDef="status">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'taskAccountability.taskTable.colStatus' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="status-badge" [ngClass]="element.status">
-                    {{ (element.status === 'enrolled' ? 'students.enrolled' : element.status === 'pending' ? 'taskAccountability.pendingReview.pending' : 'students.completed') | translate }}
-                  </span>
-                </td>
-              </ng-container>
-
-              <!-- Source Column -->
-              <ng-container matColumnDef="source">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colSource' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="f-w-600 text-dark f-s-13">{{ element.source || '—' }}</span>
-                </td>
-              </ng-container>
-
-              <!-- Shared dummy empty menu (avoids null panelId crash) -->
+          <div *ngIf="!isLoading && !hasError && dataSource.data.length > 0 && viewMode === 'table'" class="view-container">
+            <app-data-table
+              [columns]="tableColumns"
+              [rows]="dataSource.filteredData"
+              trackByKey="id"
+              [clickableRows]="true"
+              exportFileName="students"
+              noFilterResultsMessage="No students on this page match the current filters."
+              (rowClick)="viewProfile($event)"
+            >
+              <!-- Shared dummy empty menu used when a column is in loading state (avoids null panelId crash) -->
               <mat-menu #loadingMenu="matMenu"></mat-menu>
 
-              <!-- Priority Column -->
-              <ng-container matColumnDef="priority">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'students.colPriority' | translate }}</th>
-                <td mat-cell *matCellDef="let element" (click)="$event.stopPropagation()">
+              <ng-template appCellDef="priority" let-element="row">
+                <span (click)="$event.stopPropagation()">
                   <span class="priority-badge cursor-pointer d-inline-flex align-items-center"
                         [ngClass]="element.priority ? element.priority.toLowerCase() : 'none'"
                         [matMenuTriggerFor]="element.isUpdatingPriority ? loadingMenu : priorityMenu">
-                    {{ element.priority ? (element.priorityDisplayName || getPriorityLabel(element.priority)) : 'Not Set' }}
+                    {{ element.priority ? (element.priorityDisplayName || getPriorityLabel(element.priority)) : ('leads.notSet' | translate) }}
                     <i-tabler *ngIf="!element.isUpdatingPriority" name="chevron-down" class="icon-14 m-l-4"></i-tabler>
                     <i-tabler *ngIf="element.isUpdatingPriority" name="loader" class="icon-14 m-l-4 spinning"></i-tabler>
                   </span>
@@ -163,16 +137,14 @@ export interface Student {
                       </mat-menu>
                     </ng-container>
                   </mat-menu>
-                </td>
-              </ng-container>
+                </span>
+              </ng-template>
 
-              <!-- Sub Category Column -->
-              <ng-container matColumnDef="subCategory">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colSubCategory' | translate }}</th>
-                <td mat-cell *matCellDef="let element" (click)="$event.stopPropagation()">
+              <ng-template appCellDef="subCategory" let-element="row">
+                <span (click)="$event.stopPropagation()">
                   <span class="subcategory-badge cursor-pointer d-inline-flex align-items-center"
                         [matMenuTriggerFor]="element.isUpdatingSubCategory ? loadingMenu : subCatMenu">
-                    {{ element.prioritySubCategory ? (element.prioritySubCategoryDisplayName || getSubCategoryLabel(element.prioritySubCategory)) : 'Not Set' }}
+                    {{ element.prioritySubCategory ? (element.prioritySubCategoryDisplayName || getSubCategoryLabel(element.prioritySubCategory)) : ('leads.notSet' | translate) }}
                     <i-tabler *ngIf="!element.isUpdatingSubCategory" name="chevron-down" class="icon-14 m-l-4"></i-tabler>
                     <i-tabler *ngIf="element.isUpdatingSubCategory" name="loader" class="icon-14 m-l-4 spinning"></i-tabler>
                   </span>
@@ -184,93 +156,39 @@ export interface Student {
                       <div *ngIf="subs.length === 0" class="p-x-16 p-y-8 text-muted f-s-12">Set priority first</div>
                     </ng-container>
                   </mat-menu>
-                </td>
-              </ng-container>
+                </span>
+              </ng-template>
 
-              <!-- Active Status Column -->
-              <ng-container matColumnDef="activeStatus">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'common.active' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="status-badge" [ngClass]="element.isActive ? 'active' : 'inactive'">
-                    {{ (element.isActive ? 'common.active' : 'common.inactive') | translate }}
-                  </span>
-                </td>
-              </ng-container>
-
-              <!-- Counsellor Column -->
-              <ng-container matColumnDef="counsellor">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'students.colCounsellor' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <div class="d-flex align-items-center">
-                    <img [src]="element.counsellorAvatar" class="rounded-circle m-r-8 object-cover" width="28" height="28" />
-                    <span class="f-w-500 text-dark f-s-13">{{ element.counsellor }}</span>
-                  </div>
-                </td>
-              </ng-container>
-
-              <!-- Added By Column -->
-              <ng-container matColumnDef="addedBy">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colAddedBy' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="f-w-500 text-dark d-block f-s-13">{{ element.addedBy }}</span>
-                  <span class="text-muted f-s-11 d-block">{{ element.addedByRole }}</span>
-                </td>
-              </ng-container>
-
-              <!-- Country/University Column -->
-              <ng-container matColumnDef="countryUniversity">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colCountryUniversity' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="f-w-500 text-dark d-block f-s-13">{{ element.country }}</span>
-                  <span class="text-muted f-s-12 d-block">{{ element.university }}</span>
-                </td>
-              </ng-container>
-
-              <!-- Joined Date Column -->
-              <ng-container matColumnDef="joinedDate">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'students.colJoinedDate' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="text-muted f-s-13">
-                  {{ element.joinedDate }}
-                </td>
-              </ng-container>
-
-              <!-- Actions Column -->
-              <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14 text-center">{{ 'common.actions' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="text-center" (click)="$event.stopPropagation()">
-                  <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted">
-                    <i-tabler name="dots" class="icon-18"></i-tabler>
+              <ng-template appRowActions let-element="row">
+                <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted">
+                  <i-tabler name="dots" class="icon-18"></i-tabler>
+                </button>
+                <mat-menu #menu="matMenu" class="cardWithShadow">
+                  <button mat-menu-item (click)="viewProfile(element)">
+                    <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
+                    <span>View profile</span>
                   </button>
-                  <mat-menu #menu="matMenu" class="cardWithShadow">
-                    <button mat-menu-item (click)="viewProfile(element)">
-                      <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'students.viewProfile' | translate }}</span>
-                    </button>
-                    <button mat-menu-item (click)="editDetails(element)">
-                      <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'employees.editDetails' | translate }}</span>
-                    </button>
-                    <mat-divider></mat-divider>
-                    <button mat-menu-item *ngIf="!element.isActive" (click)="toggleStatus(element)">
-                      <i-tabler name="user-check" class="icon-16 m-r-8 text-success"></i-tabler>
-                      <span>{{ 'common.activate' | translate }}</span>
-                    </button>
-                    <button mat-menu-item *ngIf="element.isActive" (click)="toggleStatus(element)">
-                      <i-tabler name="user-x" class="icon-16 m-r-8 text-warning"></i-tabler>
-                      <span>{{ 'common.deactivate' | translate }}</span>
-                    </button>
-                    <mat-divider></mat-divider>
-                    <button mat-menu-item class="text-danger" (click)="removeStudent(element)">
-                      <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
-                      <span>{{ 'students.remove' | translate }}</span>
-                    </button>
-                  </mat-menu>
-                </td>
-              </ng-container>
-
-              <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="student-row" (click)="viewProfile(row)"></tr>
-            </table>
+                  <button mat-menu-item (click)="editDetails(element)">
+                    <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
+                    <span>Edit details</span>
+                  </button>
+                  <mat-divider></mat-divider>
+                  <button mat-menu-item *ngIf="!element.isActive" (click)="toggleStatus(element)">
+                    <i-tabler name="user-check" class="icon-16 m-r-8 text-success"></i-tabler>
+                    <span>Activate</span>
+                  </button>
+                  <button mat-menu-item *ngIf="element.isActive" (click)="toggleStatus(element)">
+                    <i-tabler name="user-x" class="icon-16 m-r-8 text-warning"></i-tabler>
+                    <span>Deactivate</span>
+                  </button>
+                  <mat-divider></mat-divider>
+                  <button mat-menu-item class="text-danger" (click)="removeStudent(element)">
+                    <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
+                    <span>Remove</span>
+                  </button>
+                </mat-menu>
+              </ng-template>
+            </app-data-table>
           </div>
 
           <!-- Card View -->
@@ -416,7 +334,7 @@ export interface Student {
         transition: all 0.2s ease;
         
         &.active {
-          background-color: #2D2E32;
+          background-color: var(--brand-primary);
           color: #ffffff;
         }
         &:hover:not(.active) {
@@ -463,23 +381,7 @@ export interface Student {
       }
     }
     
-    .table-responsive {
-      width: 100%;
-      overflow-x: auto;
-    }
-    
-    table {
-      min-width: 1250px;
-    }
-
-    .student-row {
-      transition: background-color 0.2s ease;
-      &:hover {
-        background-color: #f8fafc;
-      }
-    }
-
-    /* Status Badges */
+    /* Status Badges (card view) */
     .status-badge {
       display: inline-flex;
       align-items: center;
@@ -491,8 +393,8 @@ export interface Student {
       text-transform: capitalize;
       
       &.enrolled {
-        background-color: rgba(45,46,50, 0.1);
-        color: #2D2E32;
+        background-color: rgba(var(--brand-primary-rgb), 0.1);
+        color: var(--brand-primary);
       }
       
       &.pending {
@@ -626,8 +528,8 @@ export interface Student {
       
       &:focus-within {
         background-color: #ffffff;
-        border-color: #2D2E32;
-        box-shadow: 0 0 0 3px rgba(45,46,50, 0.1);
+        border-color: var(--brand-primary);
+        box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.1);
       }
       
       .search-icon {
@@ -677,13 +579,13 @@ export interface Student {
         border-color: var(--dark-formborderColor);
         .toggle-btn {
           color: #94a3b8;
-          &.active { background-color: #2D2E32; color: #ffffff; }
+          &.active { background-color: var(--brand-primary); color: #ffffff; }
           &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); }
         }
       }
       .status-badge {
         &.enrolled {
-          background-color: rgba(45,46,50, 0.2);
+          background-color: rgba(var(--brand-primary-rgb), 0.2);
           color: #a5a2ff;
         }
         &.pending {
@@ -761,20 +663,74 @@ export class StudentsComponent implements OnInit, AfterViewInit, OnDestroy {
   hasError = false;
   totalElements = 0;
 
-  displayedColumns: string[] = [
-    'student',
-    'contactInfo',
-    'status',
-    'source',
-    'priority',
-    'subCategory',
-    'activeStatus',
-    'counsellor',
-    'addedBy',
-    'countryUniversity',
-    'joinedDate',
-    'actions'
+  tableColumns: TableColumn<Student>[] = [
+    {
+      key: 'student', header: 'Student', type: 'avatar',
+      avatarFn: r => r.avatar, valueFn: r => r.name, subFn: r => r.major,
+      filter: { type: 'text', getValue: r => `${r.name} ${r.major}` },
+    },
+    {
+      key: 'contactInfo', header: 'Contact Info', type: 'two-line',
+      valueFn: r => r.email, subFn: r => r.phone, maxWidth: '170px',
+      filter: { type: 'text', getValue: r => `${r.email} ${r.phone}` },
+    },
+    {
+      key: 'status', header: 'Status', type: 'pill',
+      valueFn: r => r.status === 'enrolled' ? 'Enrolled' : r.status === 'pending' ? 'Pending' : 'Completed',
+      classFn: r => r.status === 'enrolled' ? 'pill--info' : r.status === 'pending' ? 'pill--warning' : 'pill--success',
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'enrolled', label: 'Enrolled' },
+          { value: 'pending', label: 'Pending' },
+          { value: 'completed', label: 'Completed' },
+        ],
+        getValue: r => r.status,
+      },
+    },
+    { key: 'source', header: 'Source', type: 'text', valueFn: r => r.source || '—', maxWidth: '110px', filter: { type: 'text' } },
+    {
+      key: 'priority', header: 'Priority', type: 'custom',
+      exportValueFn: r => r.priority ? (r.priorityDisplayName || this.getPriorityLabel(r.priority)) : '—',
+      filter: { type: 'text' },
+    },
+    {
+      key: 'subCategory', header: 'Sub Category', type: 'custom',
+      exportValueFn: r => r.prioritySubCategoryDisplayName || this.getSubCategoryLabel(r.prioritySubCategory || '') || '—',
+      filter: { type: 'text' },
+    },
+    {
+      key: 'activeStatus', header: 'Active', type: 'pill',
+      valueFn: r => r.isActive ? 'Active' : 'Inactive',
+      classFn: r => r.isActive ? 'pill--success' : 'pill--danger',
+      filter: { type: 'boolean', trueLabel: 'Active', falseLabel: 'Inactive', getValue: r => !!r.isActive },
+    },
+    {
+      key: 'counsellor', header: 'Counsellor', type: 'avatar',
+      avatarFn: r => r.counsellorAvatar, valueFn: r => r.counsellor,
+      filter: { type: 'text' },
+    },
+    {
+      key: 'addedBy', header: 'Added By', type: 'two-line',
+      valueFn: r => r.addedBy, subFn: r => r.addedByRole, maxWidth: '150px',
+      filter: { type: 'text', getValue: r => `${r.addedBy} ${r.addedByRole}` },
+    },
+    {
+      key: 'countryUniversity', header: 'Country / University', type: 'two-line',
+      valueFn: r => r.country, subFn: r => r.university, maxWidth: '170px',
+      filter: { type: 'text', getValue: r => `${r.country} ${r.university}` },
+    },
+    {
+      key: 'joinedDate', header: 'Joined Date', type: 'date',
+      valueFn: r => r.joinedDate,
+      filter: { type: 'date-range', getValue: r => (r.joinedDateRaw ? new Date(r.joinedDateRaw) : null) },
+    },
+    {
+      key: 'actions', header: 'Actions', type: 'actions', align: 'right',
+    },
   ];
+
+  private searchText = '';
 
   dataSource = new MatTableDataSource<Student>([]);
   priorityTiers = LEAD_PRIORITY_TIERS;
@@ -791,7 +747,9 @@ export class StudentsComponent implements OnInit, AfterViewInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private translate: TranslateService
-  ) {}
+  ) {
+    this.dataSource.filterPredicate = createSearchPredicate();
+  }
 
   ngOnInit(): void {
     this.loadStudents(0, 10);
@@ -827,8 +785,8 @@ export class StudentsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.searchText = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = encodeSearch(this.searchText);
   }
 
   addStudent(): void {
@@ -1018,6 +976,7 @@ function mapToStudent(dto: RegisteredStudentDto): Student {
     country: dto.countryName || '—',
     university: dto.universityName || '—',
     joinedDate,
+    joinedDateRaw: dto.createdAt,
     rawStatus: dto.status,
     isActive: dto.isActive,
     source: dto.source || '—',

@@ -1,13 +1,14 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { NotificationService } from '../../../core/services/notification.service';
-import { AuthService } from '../../../core/services/auth.service';
-import { environment } from '../../../../environments/environment';
+import { HierarchyService } from '../../../core/services/hierarchy.service';
+import { extractListData } from '../../../core/utils/api-response.util';
 import { BranchDetailsDialogComponent } from './branch-details-dialog/branch-details-dialog.component';
 import { AddBranchDialogComponent } from './add-branch-dialog/add-branch-dialog.component';
+import { TableColumn } from '../data-table/data-table.models';
+import { createSearchPredicate, encodeSearch } from '../data-table/table-filter.util';
 import { TranslateService } from '@ngx-translate/core';
 
 export interface BranchManager {
@@ -34,6 +35,13 @@ export interface Branch {
 @Component({
   selector: 'app-branches',
   template: `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Organization</div>
+        <h1 class="page-title">Branches Directory</h1>
+        <p class="page-sub">Manage and monitor all organizational branches.</p>
+      </div>
+    </div>
     <div class="table-container">
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
@@ -76,99 +84,54 @@ export interface Branch {
             </div>
 
             <!-- Table View -->
-            <div *ngIf="branches.length > 0 && dataSource.filteredData.length > 0 && viewMode === 'table'" class="table-responsive view-container">
-              <table mat-table [dataSource]="dataSource" class="w-100">
-
-                <ng-container matColumnDef="name">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'branches.colBranchName' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <div class="d-flex align-items-center">
-                      <div class="bg-light-primary rounded d-flex align-items-center justify-content-center m-r-12" style="width: 40px; height: 40px;">
-                        <i-tabler name="building" class="icon-20 text-primary"></i-tabler>
-                      </div>
-                      <span class="f-w-600 d-block text-dark f-s-14">{{ element.name }}</span>
+            <div *ngIf="branches.length > 0 && dataSource.filteredData.length > 0 && viewMode === 'table'" class="view-container">
+              <app-data-table
+                [columns]="tableColumns"
+                [rows]="dataSource.filteredData"
+                trackByKey="id"
+                [clickableRows]="true"
+                exportFileName="branches"
+                noFilterResultsMessage="No branches on this page match the current filters."
+                (rowClick)="viewDetails($event)"
+              >
+                <ng-template appCellDef="name" let-element="row">
+                  <div class="d-flex align-items-center">
+                    <div class="bg-light-primary rounded d-flex align-items-center justify-content-center m-r-12" style="width: 40px; height: 40px;">
+                      <i-tabler name="building" class="icon-20 text-primary"></i-tabler>
                     </div>
-                  </td>
-                </ng-container>
+                    <span class="f-w-600 d-block text-dark f-s-14">{{ element.name }}</span>
+                  </div>
+                </ng-template>
 
-                <ng-container matColumnDef="location">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'companies.colLocation' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="location-cell f-w-500 text-dark f-s-13">{{ element.location }}</span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="manager">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'branches.colManager' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <div class="d-flex align-items-center">
-                      <img [src]="getManagerAvatar(element.manager?.id)" class="rounded-circle m-r-8 object-cover avatar-img" width="36" height="36" />
-                      <div>
-                        <span class="f-w-500 text-dark f-s-13 d-block">{{ element.manager?.name || ('leads.notAvailable' | translate) }}</span>
-                        <span class="f-s-12 text-muted" *ngIf="element.manager?.email">{{ element.manager?.email }}</span>
-                      </div>
-                    </div>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="employees">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'branches.colStaff' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="d-block f-w-500 text-dark f-s-13">{{ element.userCounts?.totalStaffs }}</span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="students">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'adminDashboard.studentsCol' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="d-block f-w-500 text-dark f-s-13">{{ element.userCounts?.totalStudents }}</span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="status">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'taskAccountability.taskTable.colStatus' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="status-badge" [ngClass]="(element.status || '').toLowerCase()">
-                      {{ ((element.status || '').toUpperCase() === 'ACTIVE' ? 'common.active' : 'common.inactive') | translate }}
-                    </span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="actions">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14 text-center">{{ 'common.actions' | translate }}</th>
-                  <td mat-cell *matCellDef="let element" class="text-center">
-                    <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted" (click)="$event.stopPropagation()">
-                      <i-tabler name="dots" class="icon-18"></i-tabler>
+                <ng-template appRowActions let-element="row">
+                  <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted">
+                    <i-tabler name="dots" class="icon-18"></i-tabler>
+                  </button>
+                  <mat-menu #menu="matMenu" class="cardWithShadow">
+                    <button mat-menu-item (click)="viewDetails(element)">
+                      <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
+                      <span>{{ 'leads.viewDetails' | translate }}</span>
                     </button>
-                    <mat-menu #menu="matMenu" class="cardWithShadow">
-                      <button mat-menu-item (click)="viewDetails(element)">
-                        <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
-                        <span>{{ 'leads.viewDetails' | translate }}</span>
-                      </button>
-                      <button mat-menu-item (click)="editBranch(element)">
-                        <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
-                        <span>{{ 'branches.editBranch' | translate }}</span>
-                      </button>
-                      <button mat-menu-item *ngIf="element.status?.toUpperCase() === 'INACTIVE'" (click)="toggleStatus(element)">
-                        <i-tabler name="check" class="icon-16 m-r-8 text-success"></i-tabler>
-                        <span>{{ 'common.activate' | translate }}</span>
-                      </button>
-                      <button mat-menu-item *ngIf="element.status?.toUpperCase() === 'ACTIVE'" (click)="toggleStatus(element)">
-                        <i-tabler name="ban" class="icon-16 m-r-8 text-warning"></i-tabler>
-                        <span>{{ 'common.deactivate' | translate }}</span>
-                      </button>
-                      <mat-divider></mat-divider>
-                      <button mat-menu-item class="text-danger" (click)="deleteBranch(element)">
-                        <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
-                        <span>{{ 'common.delete' | translate }}</span>
-                      </button>
-                    </mat-menu>
-                  </td>
-                </ng-container>
-
-                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="element-row cursor-pointer" (click)="viewDetails(row)"></tr>
-              </table>
+                    <button mat-menu-item (click)="editBranch(element)">
+                      <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
+                      <span>{{ 'branches.editBranch' | translate }}</span>
+                    </button>
+                    <button mat-menu-item *ngIf="element.status?.toUpperCase() === 'INACTIVE'" (click)="toggleStatus(element)">
+                      <i-tabler name="check" class="icon-16 m-r-8 text-success"></i-tabler>
+                      <span>{{ 'common.activate' | translate }}</span>
+                    </button>
+                    <button mat-menu-item *ngIf="element.status?.toUpperCase() === 'ACTIVE'" (click)="toggleStatus(element)">
+                      <i-tabler name="ban" class="icon-16 m-r-8 text-warning"></i-tabler>
+                      <span>{{ 'common.deactivate' | translate }}</span>
+                    </button>
+                    <mat-divider></mat-divider>
+                    <button mat-menu-item class="text-danger" (click)="deleteBranch(element)">
+                      <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
+                      <span>{{ 'common.delete' | translate }}</span>
+                    </button>
+                  </mat-menu>
+                </ng-template>
+              </app-data-table>
             </div>
 
             <!-- Card View -->
@@ -270,9 +233,6 @@ export interface Branch {
       display: none !important;
       @media (max-width: 576px) { display: flex !important; align-items: center; justify-content: center; }
     }
-    .table-responsive { width: 100%; overflow-x: auto; }
-    table { min-width: 700px; }
-    .element-row { transition: background-color 0.2s ease; &:hover { background-color: #f8fafc; } }
     .location-cell {
       display: block; max-width: 280px; white-space: normal; line-height: 1.4; word-break: break-word;
       @media (max-width: 768px) {
@@ -292,12 +252,12 @@ export interface Branch {
     .branch-card { transition: transform 0.2s ease, box-shadow 0.2s ease; &:hover { transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important; } }
     .view-mode-toggle { background-color: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; overflow: hidden;
       .toggle-btn { width: 42px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; color: #64748b; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease;
-        &.active { background-color: #2D2E32; color: #ffffff; }
+        &.active { background-color: var(--brand-primary); color: #ffffff; }
         &:hover:not(.active) { background-color: #f1f5f9; }
       }
     }
 
-    .badge-role { background: rgba(45,46,50,0.12); color: #2D2E32; border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 600; margin-left: 4px; }
+    .badge-role { background: rgba(var(--brand-primary-rgb),0.12); color: var(--brand-primary); border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 600; margin-left: 4px; }
 
     .status-badge {
       display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 6px; text-transform: capitalize;
@@ -309,7 +269,7 @@ export interface Branch {
     .search-box {
       position: relative; display: flex; align-items: center; background-color: #f1f5f9; border-radius: 8px; padding: 0 12px; border: 1px solid #e2e8f0; width: 240px; height: 38px; transition: all 0.2s ease-in-out;
       @media (max-width: 576px) { width: calc(100% - 140px); }
-      &:focus-within { background-color: #ffffff; border-color: #2D2E32; box-shadow: 0 0 0 3px rgba(45,46,50, 0.1); }
+      &:focus-within { background-color: #ffffff; border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.1); }
       .search-icon { color: #64748b; margin-right: 8px; }
       .search-input { border: none; background: transparent; outline: none; width: 100%; font-size: 13px; color: #1e293b; &::placeholder { color: #94a3b8; } }
     }
@@ -319,9 +279,8 @@ export interface Branch {
     .text-success { color: #13deb9 !important; } .text-warning { color: #ffae1f !important; }
 
     :host-context(.dark-theme) {
-      .element-row:hover { background-color: var(--dark-hoverbgcolor); }
       .search-box { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .search-input { color: #f8fafc; } }
-      .view-mode-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .toggle-btn { color: #94a3b8; &.active { background-color: #2D2E32; color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } } }
+      .view-mode-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .toggle-btn { color: #94a3b8; &.active { background-color: var(--brand-primary); color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } } }
       .status-badge {
         &.active { background-color: rgba(19, 222, 185, 0.2); color: #80f1d4; }
         &.setup { background-color: rgba(255, 174, 31, 0.2); color: #ffe082; }
@@ -332,7 +291,43 @@ export interface Branch {
 })
 export class BranchesComponent implements OnInit {
   viewMode: 'table' | 'card' = 'table';
-  displayedColumns: string[] = ['name', 'location', 'manager', 'employees', 'students', 'status', 'actions'];
+
+  tableColumns: TableColumn<Branch>[] = [
+    { key: 'name', header: 'Branch Name', type: 'custom', filter: { type: 'text', getValue: r => r.name } },
+    { key: 'location', header: 'Location', type: 'text', valueFn: r => r.location, maxWidth: '220px', filter: { type: 'text' } },
+    {
+      key: 'manager', header: 'Manager', type: 'avatar',
+      avatarFn: r => this.getManagerAvatar(r.manager?.id),
+      valueFn: r => r.manager?.name || 'N/A',
+      subFn: r => r.manager?.email || '',
+      filter: { type: 'text', getValue: r => `${r.manager?.name || ''} ${r.manager?.email || ''}` },
+    },
+    {
+      key: 'employees', header: 'Staff', type: 'text', valueFn: r => String(r.userCounts?.totalStaffs ?? 0), align: 'right', maxWidth: '70px',
+      filter: { type: 'number-range', getValue: r => r.userCounts?.totalStaffs ?? 0 },
+    },
+    {
+      key: 'students', header: 'Students', type: 'text', valueFn: r => String(r.userCounts?.totalStudents ?? 0), align: 'right', maxWidth: '80px',
+      filter: { type: 'number-range', getValue: r => r.userCounts?.totalStudents ?? 0 },
+    },
+    {
+      key: 'status', header: 'Status', type: 'pill',
+      valueFn: r => this.titleCase(r.status),
+      classFn: r => this.statusPillClass(r.status),
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'ACTIVE', label: 'Active' },
+          { value: 'SETUP', label: 'Setup' },
+          { value: 'INACTIVE', label: 'Inactive' },
+        ],
+        getValue: r => (r.status || 'ACTIVE').toUpperCase(),
+      },
+    },
+    { key: 'actions', header: 'Actions', type: 'actions', align: 'right' },
+  ];
+
+  private searchText = '';
 
   branches: Branch[] = [];
   dataSource = new MatTableDataSource<Branch>([]);
@@ -345,12 +340,13 @@ export class BranchesComponent implements OnInit {
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   constructor(
-    private http: HttpClient,
-    private authService: AuthService,
+    private hierarchyService: HierarchyService,
     private notificationService: NotificationService,
     private dialog: MatDialog,
     private translate: TranslateService
-  ) {}
+  ) {
+    this.dataSource.filterPredicate = createSearchPredicate();
+  }
 
   ngOnInit(): void {
     this.loadBranches();
@@ -361,22 +357,26 @@ export class BranchesComponent implements OnInit {
     return `/assets/images/profile/user-${(managerId % 4) + 1}.jpg`;
   }
 
-  private getHeaders(): HttpHeaders {
-    const token = this.authService.getToken();
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    });
+  titleCase(value?: string | null): string {
+    if (!value) return '';
+    return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+  }
+
+  statusPillClass(status?: string | null): string {
+    switch ((status || '').toLowerCase()) {
+      case 'active': return 'pill--success';
+      case 'setup': return 'pill--warning';
+      case 'inactive': return 'pill--danger';
+      default: return 'pill--neutral';
+    }
   }
 
   loadBranches(): void {
     this.isLoading = true;
-    const url = `${environment.apiUrl}/branches?page=${this.currentPage}&size=${this.pageSize}&includeInactive=true`;
 
-    this.http.get<any>(url, { headers: this.getHeaders() }).subscribe({
+    this.hierarchyService.getBranchesPaginated(this.currentPage, this.pageSize, true).subscribe({
       next: (res) => {
-        const rawData = res?.data ?? res;
-        const branchesList = Array.isArray(rawData) ? rawData : (rawData?.content || []);
+        const branchesList = extractListData<Branch>(res);
         this.branches = branchesList;
         this.dataSource.data = this.branches;
         this.totalElements = res?.totalElements ?? res?.data?.totalElements ?? branchesList.length;
@@ -399,8 +399,8 @@ export class BranchesComponent implements OnInit {
   }
 
   applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.searchText = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = encodeSearch(this.searchText);
   }
 
   addBranch(): void {
@@ -437,13 +437,8 @@ export class BranchesComponent implements OnInit {
   toggleStatus(branch: Branch): void {
     const currentStatus = (branch.status || 'ACTIVE').toUpperCase();
     const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    const actionText = newStatus === 'ACTIVE' ? 'activate' : 'deactivate';
 
-    this.http.put<any>(
-      `${environment.apiUrl}/branches/${branch.id}/status`,
-      { status: newStatus },
-      { headers: this.getHeaders() }
-    ).subscribe({
+    this.hierarchyService.updateBranchStatus(branch.id, newStatus).subscribe({
       next: () => {
         this.notificationService.showSuccessToast(
           this.translate.instant(newStatus === 'ACTIVE' ? 'branches.toast.activated' : 'branches.toast.deactivated', { name: branch.name }),
@@ -466,10 +461,7 @@ export class BranchesComponent implements OnInit {
     ).subscribe((confirmed) => {
       if (!confirmed) return;
 
-      this.http.delete<any>(
-        `${environment.apiUrl}/branches/${branch.id}`,
-        { headers: this.getHeaders() }
-      ).subscribe({
+      this.hierarchyService.deleteBranch(branch.id).subscribe({
         next: () => {
           this.notificationService.showSuccessToast(this.translate.instant('branches.toast.deleted', { name: branch.name }), this.translate.instant('leads.toast.deleted'));
           this.loadBranches();

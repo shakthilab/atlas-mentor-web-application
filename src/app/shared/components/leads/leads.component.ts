@@ -10,6 +10,8 @@ import { LeadDetailsDialogComponent } from './lead-details-dialog/lead-details-d
 import { ReasonDialogComponent } from './reason-dialog/reason-dialog.component';
 import { AddLeadDialogComponent } from './add-lead-dialog/add-lead-dialog.component';
 import { ImportLeadsDialogComponent } from './import-leads-dialog/import-leads-dialog.component';
+import { TableColumn, TableFilterOption } from '../data-table/data-table.models';
+import { createSearchPredicate, encodeSearch } from '../data-table/table-filter.util';
 import { MasterDataService } from '../../../core/services/master-data.service';
 import { SourceDialogComponent } from './source-dialog/source-dialog.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
@@ -37,6 +39,7 @@ export interface Lead {
   country: string;
   university: string;
   leadDate: string;
+  leadDateRaw?: string;
   isUpdatingStatus?: boolean;
   isUpdatingSource?: boolean;
   branchId?: number;
@@ -58,6 +61,13 @@ export interface Lead {
 @Component({
   selector: 'app-leads',
   template: `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Management</div>
+        <h1 class="page-title">Leads Directory</h1>
+        <p class="page-sub">Every lead across all branches, in one place.</p>
+      </div>
+    </div>
     <div class="table-container">
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
@@ -111,39 +121,37 @@ export interface Lead {
             <span class="f-s-14 text-muted">{{ 'leads.getStarted' | translate }}</span>
           </div>
 
-          <div *ngIf="!isLoading && !hasError && dataSource.data.length > 0 && viewMode === 'table'" class="table-responsive view-container">
-            <table mat-table [dataSource]="dataSource" class="w-100">
-
-              <!-- Lead Column -->
-              <ng-container matColumnDef="lead">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colLead' | translate }}</th>
-                <td mat-cell *matCellDef="let element" (click)="viewDetails(element)" class="cursor-pointer">
-                  <div class="d-flex align-items-center">
-                    <img [src]="element.avatar" class="rounded-circle m-r-12 object-cover avatar-animated" width="40" height="40" />
-                    <div>
-                      <span class="f-w-600 d-block text-dark f-s-14">{{ element.name }}</span>
-                      <span class="text-muted f-s-12 d-block">{{ element.role }}</span>
-                    </div>
+          <div *ngIf="!isLoading && !hasError && dataSource.data.length > 0 && viewMode === 'table'" class="view-container">
+            <app-data-table
+              [columns]="tableColumns"
+              [rows]="dataSource.filteredData"
+              trackByKey="id"
+              [clickableRows]="true"
+              exportFileName="leads"
+              [filterOptions]="filterOptionsMap"
+              noFilterResultsMessage="No leads match the current filters."
+              (rowClick)="viewDetails($event)"
+            >
+              <ng-template appCellDef="lead" let-element="row">
+                <div class="d-flex align-items-center">
+                  <img [src]="element.avatar" class="rounded-circle m-r-12 object-cover avatar-animated" width="40" height="40" />
+                  <div>
+                    <span class="f-w-600 d-block text-dark f-s-14">{{ element.name }}</span>
+                    <span class="text-muted f-s-12 d-block">{{ element.role }}</span>
                   </div>
-                </td>
-              </ng-container>
+                </div>
+              </ng-template>
 
-              <!-- Contact Info Column -->
-              <ng-container matColumnDef="contactInfo">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colContactInfo' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-flex align-items-center f-w-500 text-dark f-s-13 m-b-4"><i-tabler name="mail" class="icon-14 m-r-4 text-muted"></i-tabler>{{ element.email || ('leads.notAvailable' | translate) }}</span>
-                  <span class="d-flex align-items-center text-muted f-s-12"><i-tabler name="phone" class="icon-14 m-r-4"></i-tabler>{{ element.phone || ('leads.notAvailable' | translate) }}</span>
-                </td>
-              </ng-container>
+              <ng-template appCellDef="contactInfo" let-element="row">
+                <span class="d-flex align-items-center f-w-500 text-dark f-s-13 m-b-4"><i-tabler name="mail" class="icon-14 m-r-4 text-muted"></i-tabler>{{ element.email || ('leads.notAvailable' | translate) }}</span>
+                <span class="d-flex align-items-center text-muted f-s-12"><i-tabler name="phone" class="icon-14 m-r-4"></i-tabler>{{ element.phone || ('leads.notAvailable' | translate) }}</span>
+              </ng-template>
 
               <!-- Shared dummy empty menu used when a column is in loading state (avoids null panelId crash) -->
               <mat-menu #loadingMenu="matMenu"></mat-menu>
 
-              <!-- Status Column -->
-              <ng-container matColumnDef="status">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'taskAccountability.taskTable.colStatus' | translate }}</th>
-                <td mat-cell *matCellDef="let element" (click)="$event.stopPropagation()">
+              <ng-template appCellDef="status" let-element="row">
+                <span (click)="$event.stopPropagation()">
                   <span class="status-badge cursor-pointer d-inline-flex align-items-center" [ngClass]="getStatusClass(element.status)" [matMenuTriggerFor]="element.isUpdatingStatus ? loadingMenu : statusMenu">
                     {{ getStatusDisplayName(element.status) }}
                     <i-tabler *ngIf="!element.isUpdatingStatus" name="chevron-down" class="icon-14 m-l-4"></i-tabler>
@@ -157,13 +165,11 @@ export interface Lead {
                       </div>
                     </button>
                   </mat-menu>
-                </td>
-              </ng-container>
+                </span>
+              </ng-template>
 
-              <!-- Source Column -->
-              <ng-container matColumnDef="source">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colSource' | translate }}</th>
-                <td mat-cell *matCellDef="let element" (click)="$event.stopPropagation()">
+              <ng-template appCellDef="source" let-element="row">
+                <span (click)="$event.stopPropagation()">
                   <span class="source-badge cursor-pointer d-inline-flex align-items-center" [matMenuTriggerFor]="element.isUpdatingSource ? loadingMenu : sourceMenu">
                     {{ element.source || ('leads.notSet' | translate) }}
                     <i-tabler *ngIf="!element.isUpdatingSource" name="chevron-down" class="icon-14 m-l-4"></i-tabler>
@@ -174,17 +180,15 @@ export interface Lead {
                         <span class="source-menu-text f-w-500">{{ s.displayName }}</span>
                     </button>
                   </mat-menu>
-                </td>
-              </ng-container>
+                </span>
+              </ng-template>
 
-              <!-- Priority Column -->
-              <ng-container matColumnDef="priority">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colPriority' | translate }}</th>
-                <td mat-cell *matCellDef="let element" (click)="$event.stopPropagation()">
+              <ng-template appCellDef="priority" let-element="row">
+                <span (click)="$event.stopPropagation()">
                   <span class="priority-badge cursor-pointer d-inline-flex align-items-center"
                         [ngClass]="element.priority ? element.priority.toLowerCase() : 'none'"
                         [matMenuTriggerFor]="element.isUpdatingPriority ? loadingMenu : priorityMenu">
-                    {{ element.priority ? (element.priorityDisplayName || getPriorityLabel(element.priority)) : 'Not Set' }}
+                    {{ element.priority ? (element.priorityDisplayName || getPriorityLabel(element.priority)) : ('leads.notSet' | translate) }}
                     <i-tabler *ngIf="!element.isUpdatingPriority" name="chevron-down" class="icon-14 m-l-4"></i-tabler>
                     <i-tabler *ngIf="element.isUpdatingPriority" name="loader" class="icon-14 m-l-4 spinning"></i-tabler>
                   </span>
@@ -203,16 +207,14 @@ export interface Lead {
                       </mat-menu>
                     </ng-container>
                   </mat-menu>
-                </td>
-              </ng-container>
+                </span>
+              </ng-template>
 
-              <!-- Sub Category Column -->
-              <ng-container matColumnDef="subCategory">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colSubCategory' | translate }}</th>
-                <td mat-cell *matCellDef="let element" (click)="$event.stopPropagation()">
+              <ng-template appCellDef="subCategory" let-element="row">
+                <span (click)="$event.stopPropagation()">
                   <span class="subcategory-badge cursor-pointer d-inline-flex align-items-center"
                         [matMenuTriggerFor]="element.isUpdatingSubCategory ? loadingMenu : subCatMenu">
-                    {{ element.prioritySubCategory ? (element.prioritySubCategoryDisplayName || getSubCategoryLabel(element.prioritySubCategory)) : 'Not Set' }}
+                    {{ element.prioritySubCategory ? (element.prioritySubCategoryDisplayName || getSubCategoryLabel(element.prioritySubCategory)) : ('leads.notSet' | translate) }}
                     <i-tabler *ngIf="!element.isUpdatingSubCategory" name="chevron-down" class="icon-14 m-l-4"></i-tabler>
                     <i-tabler *ngIf="element.isUpdatingSubCategory" name="loader" class="icon-14 m-l-4 spinning"></i-tabler>
                   </span>
@@ -224,78 +226,46 @@ export interface Lead {
                       <div *ngIf="subs.length === 0" class="p-x-16 p-y-8 text-muted f-s-12">Set priority first</div>
                     </ng-container>
                   </mat-menu>
-                </td>
-              </ng-container>
+                </span>
+              </ng-template>
 
-              <!-- Assigned To Column -->
-              <ng-container matColumnDef="assignedTo">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'taskAccountability.assignments.assignedTo' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <div class="d-flex align-items-center">
-                    <img [src]="element.assignedAvatar" class="rounded-circle m-r-8 object-cover" width="28" height="28" />
-                    <span class="f-w-500 text-dark f-s-13">{{ element.assignedTo }}</span>
-                  </div>
-                </td>
-              </ng-container>
+              <ng-template appCellDef="assignedTo" let-element="row">
+                <div class="d-flex align-items-center">
+                  <img [src]="element.assignedAvatar" class="rounded-circle m-r-8 object-cover" width="28" height="28" />
+                  <span class="f-w-500 text-dark f-s-13">{{ element.assignedTo }}</span>
+                </div>
+              </ng-template>
 
-              <!-- Added By Column -->
-              <ng-container matColumnDef="addedBy">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colAddedBy' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="f-w-500 text-dark d-block f-s-13">{{ element.addedBy }}</span>
-                  <span class="text-muted f-s-11 d-block">{{ element.addedByRole }}</span>
-                </td>
-              </ng-container>
+              <ng-template appCellDef="countryUniversity" let-element="row">
+                <span class="d-flex align-items-center f-w-500 text-dark f-s-13 m-b-4"><i-tabler name="map-pin" class="icon-14 m-r-4 text-muted"></i-tabler>{{ element.country || ('leads.notAvailable' | translate) }}</span>
+                <span class="d-flex align-items-center text-muted f-s-12"><i-tabler name="building" class="icon-14 m-r-4"></i-tabler>{{ element.university || ('leads.notAvailable' | translate) }}</span>
+              </ng-template>
 
-              <!-- Country/University Column -->
-              <ng-container matColumnDef="countryUniversity">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colCountryUniversity' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-flex align-items-center f-w-500 text-dark f-s-13 m-b-4"><i-tabler name="map-pin" class="icon-14 m-r-4 text-muted"></i-tabler>{{ element.country || ('leads.notAvailable' | translate) }}</span>
-                  <span class="d-flex align-items-center text-muted f-s-12"><i-tabler name="building" class="icon-14 m-r-4"></i-tabler>{{ element.university || ('leads.notAvailable' | translate) }}</span>
-                </td>
-              </ng-container>
-
-              <!-- Lead Date Column -->
-              <ng-container matColumnDef="leadDate">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colLeadDate' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="text-muted f-s-13">
-                  {{ element.leadDate }}
-                </td>
-              </ng-container>
-
-              <!-- Actions Column -->
-              <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14 text-center">{{ 'common.actions' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="text-center">
-                  <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted" (click)="$event.stopPropagation()">
-                    <i-tabler name="dots" class="icon-18"></i-tabler>
+              <ng-template appRowActions let-element="row">
+                <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted">
+                  <i-tabler name="dots" class="icon-18"></i-tabler>
+                </button>
+                <mat-menu #menu="matMenu" class="cardWithShadow">
+                  <button mat-menu-item (click)="viewDetails(element)">
+                    <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
+                    <span>{{ 'leads.viewDetails' | translate }}</span>
                   </button>
-                  <mat-menu #menu="matMenu" class="cardWithShadow">
-                    <button mat-menu-item (click)="viewDetails(element)">
-                      <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'leads.viewDetails' | translate }}</span>
-                    </button>
-                    <button mat-menu-item (click)="editLead(element)">
-                      <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'leads.editLead' | translate }}</span>
-                    </button>
-                    <button *ngIf="canConvertToStudent(element)" mat-menu-item (click)="convertToStudent(element)">
-                      <i-tabler name="user-check" class="icon-16 m-r-8"></i-tabler>
-                      <span>Convert to Student</span>
-                    </button>
-                    <mat-divider></mat-divider>
-                    <button mat-menu-item class="text-danger" (click)="deleteLead(element)">
-                      <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
-                      <span>{{ 'common.delete' | translate }}</span>
-                    </button>
-                  </mat-menu>
-                </td>
-              </ng-container>
-
-              <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="lead-row" (click)="viewDetails(row)"></tr>
-            </table>
+                  <button mat-menu-item (click)="editLead(element)">
+                    <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
+                    <span>{{ 'leads.editLead' | translate }}</span>
+                  </button>
+                  <button *ngIf="canConvertToStudent(element)" mat-menu-item (click)="convertToStudent(element)">
+                    <i-tabler name="user-check" class="icon-16 m-r-8"></i-tabler>
+                    <span>Convert to Student</span>
+                  </button>
+                  <mat-divider></mat-divider>
+                  <button mat-menu-item class="text-danger" (click)="deleteLead(element)">
+                    <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
+                    <span>{{ 'common.delete' | translate }}</span>
+                  </button>
+                </mat-menu>
+              </ng-template>
+            </app-data-table>
           </div>
 
           <!-- Card View -->
@@ -430,7 +400,6 @@ export interface Lead {
       transition: transform 0.3s ease;
     }
     
-    .lead-row:hover .avatar-animated,
     .lead-card:hover .avatar-animated {
       transform: scale(1.1) rotate(5deg);
       animation: gentle-bounce 1s infinite alternate ease-in-out;
@@ -482,29 +451,12 @@ export interface Lead {
         transition: all 0.2s ease;
         
         &.active {
-          background-color: #2D2E32;
+          background-color: var(--brand-primary);
           color: #ffffff;
         }
         &:hover:not(.active) {
           background-color: #f1f5f9;
         }
-      }
-    }
-    
-    .table-responsive {
-      width: 100%;
-      overflow-x: auto;
-    }
-    
-    table {
-      min-width: 1100px;
-    }
-
-    .lead-row {
-      transition: background-color 0.2s ease;
-      cursor: pointer;
-      &:hover {
-        background-color: #f8fafc;
       }
     }
 
@@ -534,8 +486,8 @@ export interface Lead {
       }
 
       &.in-progress, &.document-submitted {
-        background-color: rgba(45,46,50, 0.1);
-        color: #2D2E32;
+        background-color: rgba(var(--brand-primary-rgb), 0.1);
+        color: var(--brand-primary);
       }
 
       &.pending-conversion-approval {
@@ -720,8 +672,8 @@ export interface Lead {
         }
   
         &.in-progress, &.document-submitted {
-          background-color: #2D2E32 !important;
-          box-shadow: 0 0 0 3px rgba(45, 46, 50, 0.15);
+          background-color: var(--brand-primary) !important;
+          box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.15);
         }
 
         &.pending-conversion-approval {
@@ -754,8 +706,8 @@ export interface Lead {
       
       &:focus-within {
         background-color: #ffffff;
-        border-color: #2D2E32;
-        box-shadow: 0 0 0 3px rgba(45,46,50, 0.1);
+        border-color: var(--brand-primary);
+        box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.1);
       }
       
       .search-icon {
@@ -803,9 +755,6 @@ export interface Lead {
     }
 
     :host-context(.dark-theme) {
-      .lead-row:hover {
-        background-color: var(--dark-hoverbgcolor);
-      }
       .search-box {
         background-color: var(--dark-sidebarbg);
         border-color: var(--dark-formborderColor);
@@ -818,7 +767,7 @@ export interface Lead {
         border-color: var(--dark-formborderColor);
         .toggle-btn {
           color: #94a3b8;
-          &.active { background-color: #2D2E32; color: #ffffff; }
+          &.active { background-color: var(--brand-primary); color: #ffffff; }
           &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); }
         }
       }
@@ -836,7 +785,7 @@ export interface Lead {
           color: #ffca70;
         }
         &.in-progress, &.document-submitted {
-          background-color: rgba(45,46,50, 0.2);
+          background-color: rgba(var(--brand-primary-rgb), 0.2);
           color: #a5a2ff;
         }
         &.pending-conversion-approval {
@@ -971,21 +920,57 @@ export class LeadsComponent implements OnInit, AfterViewInit {
   availableSources: any[] = [];
   priorityTiers = LEAD_PRIORITY_TIERS;
 
-  displayedColumns: string[] = [
-    'lead',
-    'contactInfo',
-    'status',
-    'source',
-    'priority',
-    'subCategory',
-    'assignedTo',
-    'addedBy',
-    'countryUniversity',
-    'leadDate',
-    'actions'
+  tableColumns: TableColumn<Lead>[] = [
+    { key: 'lead', header: 'Lead', type: 'custom', exportValueFn: r => `${r.name} (${r.role})`, filter: { type: 'text' } },
+    { key: 'contactInfo', header: 'Contact Info', type: 'custom', maxWidth: '170px', exportValueFn: r => `${r.email || 'N/A'} / ${r.phone || 'N/A'}`, filter: { type: 'text' } },
+    {
+      key: 'status', header: 'Status', type: 'custom', exportValueFn: r => this.getStatusDisplayName(r.status),
+      filter: { type: 'select', getValue: r => (r.status || '').toUpperCase() },
+    },
+    { key: 'source', header: 'Source', type: 'custom', exportValueFn: r => r.source || '—', maxWidth: '140px', filter: { type: 'text' } },
+    {
+      key: 'priority', header: 'Priority', type: 'custom', exportValueFn: r => r.priorityDisplayName || this.getPriorityLabel(r.priority || '') || '—',
+      filter: { type: 'text' },
+    },
+    {
+      key: 'subCategory', header: 'Sub Category', type: 'custom', maxWidth: '150px',
+      exportValueFn: r => r.prioritySubCategoryDisplayName || this.getSubCategoryLabel(r.prioritySubCategory || '') || '—',
+      filter: { type: 'text' },
+    },
+    { key: 'assignedTo', header: 'Assigned To', type: 'custom', exportValueFn: r => r.assignedTo, filter: { type: 'text' } },
+    {
+      key: 'addedBy', header: 'Added By', type: 'two-line', valueFn: r => r.addedBy, subFn: r => r.addedByRole, maxWidth: '150px',
+      filter: { type: 'text', getValue: r => `${r.addedBy} ${r.addedByRole}` },
+    },
+    { key: 'countryUniversity', header: 'Country / University', type: 'custom', maxWidth: '170px', exportValueFn: r => `${r.country || 'N/A'} / ${r.university || 'N/A'}`, filter: { type: 'text' } },
+    {
+      key: 'leadDate', header: 'Lead Date', type: 'date', valueFn: r => r.leadDate,
+      filter: { type: 'date-range', getValue: r => (r.leadDateRaw ? new Date(r.leadDateRaw) : null) },
+    },
+    { key: 'actions', header: 'Actions', type: 'actions', align: 'right' },
   ];
 
+  private searchText = '';
+
   dataSource = new MatTableDataSource<Lead>([]);
+
+  /**
+   * Options for the 'status' header filter, from the same availableStatuses
+   * loaded for the status-change menu.
+   *
+   * NOTE: this table view is fed `dataSource.filteredData` (post-search,
+   * pre-pagination) while `MatPaginator` below only actually drives the
+   * separate card view — the table view already shows all ~100 fetched
+   * leads unpaginated today, independent of this filter feature. Header
+   * filters apply on top of whatever rows are already there, consistent
+   * with the existing search box; this pre-existing quirk is unrelated to
+   * filtering and intentionally left as-is.
+   */
+  get filterOptionsMap(): Record<string, TableFilterOption[]> {
+    return {
+      status: this.availableStatuses.map(s => ({ value: s.enum, label: s.displayName })),
+    };
+  }
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
@@ -997,7 +982,9 @@ export class LeadsComponent implements OnInit, AfterViewInit {
     private masterDataService: MasterDataService,
     private translate: TranslateService,
     private authService: AuthService
-  ) {}
+  ) {
+    this.dataSource.filterPredicate = createSearchPredicate();
+  }
 
   ngOnInit(): void {
     this.loadStudentStatuses();
@@ -1160,6 +1147,7 @@ export class LeadsComponent implements OnInit, AfterViewInit {
       country: l.countryName || l.country || '',
       university: l.universityName || l.university || '',
       leadDate: leadDate,
+      leadDateRaw: rawDate,
       branchId: l.branch?.id || l.branchId || u.branchId || null,
       countryCode: l.mcc?.mobileCode || u.mcc?.mobileCode || l.countryCode || u.countryCode || '+91',
       counsellorId: l.assignedTo?.id || l.assignedBy?.id || l.counsellorId || null,
@@ -1248,8 +1236,8 @@ export class LeadsComponent implements OnInit, AfterViewInit {
   }
 
   applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.searchText = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = encodeSearch(this.searchText);
   }
 
   openImportDialog(): void {

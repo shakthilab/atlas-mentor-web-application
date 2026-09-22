@@ -225,7 +225,7 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
     .close-btn { opacity: 0.7; &:hover { opacity: 1; } }
 
     .profile-banner {
-      background: linear-gradient(135deg, rgba(45,46,50,0.04), rgba(139,92,246,0.04));
+      background: linear-gradient(135deg, rgba(var(--brand-primary-rgb),0.04), rgba(139,92,246,0.04));
     }
 
     .company-avatar-lg {
@@ -233,7 +233,7 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
       height: 56px;
       border-radius: 14px;
       flex-shrink: 0;
-      background: linear-gradient(135deg, rgba(45,46,50,0.12), rgba(139,92,246,0.12));
+      background: linear-gradient(135deg, rgba(var(--brand-primary-rgb),0.12), rgba(139,92,246,0.12));
     }
 
     .dialog-scroll-content {
@@ -260,7 +260,7 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
 
     .industry-chip, .branch-chip {
       display: inline-flex; align-items: center;
-      background: rgba(45,46,50,0.08); color: #2D2E32;
+      background: rgba(var(--brand-primary-rgb),0.08); color: var(--brand-primary);
       border-radius: 4px; padding: 3px 8px; font-weight: 600;
     }
 
@@ -284,7 +284,7 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
     .close-action-btn { background: #f1f5f9 !important; color: #475569 !important; }
 
     .object-cover { object-fit: cover; }
-    .text-primary { color: #2D2E32; text-decoration: none; &:hover { text-decoration: underline; } }
+    .text-primary { color: var(--brand-primary); text-decoration: none; &:hover { text-decoration: underline; } }
     .text-muted { color: #64748b; }
     .m-r-4 { margin-right: 4px; } .m-r-6 { margin-right: 6px; } .m-r-8 { margin-right: 8px; }
     .m-r-10 { margin-right: 10px; } .m-r-16 { margin-right: 16px; }
@@ -321,7 +321,7 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
     }
 
     :host-context(.dark-theme) {
-      .profile-banner { background: rgba(45,46,50,0.06); }
+      .profile-banner { background: rgba(var(--brand-primary-rgb),0.06); }
       .dialog-footer { background: rgba(0,0,0,0.12); }
       .detail-label { color: #94a3b8; }
       .detail-value { color: #f8fafc; }

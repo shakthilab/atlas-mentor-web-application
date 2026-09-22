@@ -306,7 +306,7 @@ import { CurrencyOption, mapApiCurrenciesToOptions, mapMobileCountryCodesToCurre
 
     .header-container { flex-shrink: 0; }
     .header-icon-box { width: 44px; height: 44px; flex-shrink: 0; }
-    .bg-light-primary { background-color: rgba(45,46,50,0.08) !important; }
+    .bg-light-primary { background-color: rgba(var(--brand-primary-rgb),0.1) !important; }
     .close-btn { opacity: 0.7; &:hover { opacity: 1; } }
 
     .stepper-content {
@@ -353,7 +353,7 @@ import { CurrencyOption, mapApiCurrenciesToOptions, mapMobileCountryCodesToCurre
     ::ng-deep .theme-input .mdc-notched-outline__trailing { border-color: #e2e8f0 !important; border-width: 1px !important; }
     ::ng-deep .theme-input.mat-focused .mdc-notched-outline__leading,
     ::ng-deep .theme-input.mat-focused .mdc-notched-outline__notch,
-    ::ng-deep .theme-input.mat-focused .mdc-notched-outline__trailing { border-color: #2D2E32 !important; border-width: 2px !important; }
+    ::ng-deep .theme-input.mat-focused .mdc-notched-outline__trailing { border-color: var(--brand-primary) !important; border-width: 2px !important; }
 
     .spinning { animation: spin 1s linear infinite; }
     @keyframes spin { 100% { transform: rotate(360deg); } }

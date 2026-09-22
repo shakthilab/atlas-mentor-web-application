@@ -1,8 +1,9 @@
-import { Component, Directive, ElementRef, Input, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, Directive, ElementRef, Input, OnInit, Renderer2, ViewEncapsulation } from '@angular/core';
 import { EChartsOption } from 'echarts';
 import * as echarts from 'echarts';
 import { DashboardService } from '../../../core/services/dashboard.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { TableColumn } from '../../../shared/components/data-table/data-table.models';
 import { TranslateService } from '@ngx-translate/core';
 
 @Directive({
@@ -15,7 +16,7 @@ export class AnimatedNumberDirective implements OnInit {
   @Input() prefix: string = '';
   @Input() isDecimal: boolean = false;
 
-  constructor(private el: ElementRef) { }
+  constructor(private el: ElementRef, private renderer: Renderer2) { }
 
   ngOnInit() {
     this.animateValue();
@@ -40,12 +41,46 @@ export class AnimatedNumberDirective implements OnInit {
       let currentVal = ease * (target - start) + start;
       if (!this.isDecimal) currentVal = Math.floor(currentVal);
       let displayValue = this.isDecimal ? currentVal.toFixed(1) : currentVal.toLocaleString();
-      this.el.nativeElement.innerHTML = `${this.prefix}${displayValue}${inputSuffix}${this.suffix}`;
+      this.renderer.setProperty(this.el.nativeElement, 'textContent', `${this.prefix}${displayValue}${inputSuffix}${this.suffix}`);
       if (progress < 1) window.requestAnimationFrame(step);
     };
     window.requestAnimationFrame(step);
   }
 }
+
+/**
+ * Which dashboard sections each role is allowed to see. Mirrors the
+ * per-endpoint @PreAuthorize gates on AdminDashboardController — kept in sync
+ * with the backend so we never fire a request for a section the API will
+ * 403 on, and so hidden sections don't flash in before data arrives.
+ * Any role not listed here (or with no role) falls back to DEFAULT_SECTIONS.
+ */
+type DashboardSection = 'financial' | 'team' | 'referrals' | 'audit';
+const ROLE_SECTIONS: Record<string, DashboardSection[]> = {
+  ADMIN: ['financial', 'team', 'referrals', 'audit'],
+  MANAGER: ['financial', 'team', 'referrals'],
+  ADMINISTRATIVE_ASSISTANT: ['team'],
+  BRANCH_PARTNER: ['financial', 'referrals'],
+  SENIOR_COUNSELLOR: [],
+  JUNIOR_COUNSELLOR: [],
+  COUNSELLOR: [],
+};
+const DEFAULT_SECTIONS: DashboardSection[] = [];
+
+// Per-role accent color, applied as a CSS custom property so each role's
+// dashboard reads as visually distinct while reusing the exact same cards/
+// charts — all values pulled from this app's own theme tokens (_variables.scss)
+// rather than new colors, so it stays on-brand.
+const ROLE_ACCENT: Record<string, string> = {
+  ADMIN: '#14213D',                 // $primary
+  MANAGER: '#2C5AA0',               // $accent
+  ADMINISTRATIVE_ASSISTANT: '#56607A', // $ink-500
+  BRANCH_PARTNER: '#fd7e14',        // $gold-600
+  SENIOR_COUNSELLOR: '#1F9D6C',     // $success
+  JUNIOR_COUNSELLOR: '#4d9bff',     // $teal-500
+  COUNSELLOR: '#1F9D6C',
+};
+const DEFAULT_ACCENT = '#2C5AA0';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -58,7 +93,16 @@ export class AdminDashboardComponent implements OnInit {
   public apiError: string | null = null;
   public greeting: string = '';
   public userName: string = '';
-  public isCounsellor: boolean = false;
+  public roleAccent: string = DEFAULT_ACCENT;
+
+  /** Narrow, pre-existing exception: hides the acquisition-source pie (Students
+   * section) for counsellor-type roles — kept separate from the section flags
+   * below since it trims one widget within a section they otherwise see. */
+  public isCounsellorRole: boolean = false;
+  public canViewFinancial: boolean = false;
+  public canViewTeam: boolean = false;
+  public canViewReferrals: boolean = false;
+  public canViewAudit: boolean = false;
 
   constructor(
     private dashboardService: DashboardService,
@@ -74,11 +118,20 @@ export class AdminDashboardComponent implements OnInit {
   private setGreeting(): void {
     const user = this.authService.currentUserValue;
     let userName = this.translate.instant('common.user');
+    let normalizedRole = '';
     if (user) {
       userName = user.name || userName;
-      const role = (user.role || '').toUpperCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
-      this.isCounsellor = (role === 'JUNIOR COUNSELLOR' || role === 'SENIOR COUNSELLOR');
+      normalizedRole = (user.role || '').toUpperCase().trim();
+      const role = normalizedRole.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+      this.isCounsellorRole = (role === 'JUNIOR COUNSELLOR' || role === 'SENIOR COUNSELLOR' || role === 'COUNSELLOR');
     }
+    const sections = ROLE_SECTIONS[normalizedRole] ?? DEFAULT_SECTIONS;
+    this.canViewFinancial = sections.includes('financial');
+    this.canViewTeam = sections.includes('team');
+    this.canViewReferrals = sections.includes('referrals');
+    this.canViewAudit = sections.includes('audit');
+    this.roleAccent = ROLE_ACCENT[normalizedRole] ?? DEFAULT_ACCENT;
+
     this.userName = userName;
     const hour = new Date().getHours();
     const timeOfDay = hour < 12 ? this.translate.instant('common.timeOfDay.morning')
@@ -111,25 +164,17 @@ export class AdminDashboardComponent implements OnInit {
             (Array.isArray(res.data) ? res.data : []);
           if (Array.isArray(rawCards) && rawCards.length > 0) {
             console.log('[Dashboard] KPI card[0] keys:', Object.keys(rawCards[0]));
-            let mappedCards = rawCards.map((c: any) => ({
+            // Role-appropriate card selection now happens server-side
+            // (AdminDashboardService.getKpiCards) — the response already
+            // contains only the cards this role should see.
+            const mappedCards = rawCards.map((c: any) => ({
               ...c,
               value: String(c.value ?? c.count ?? c.total ?? 0),
               title: c.title ?? c.label ?? c.name ?? '',
               trend: c.trend ?? c.trendText ?? c.change ?? '',
-              trendColor: c.trendColor ?? c.color ?? '#198754',
-              chartOptions: this.createSparkline(c.chartData || c.sparkline || c.data || [], c.trendColor ?? c.color ?? '#198754')
+              trendColor: c.trendColor || c.color || '#198754',
+              chartOptions: this.createSparkline(c.chartData || c.sparkline || c.data || [], c.trendColor || c.color || '#198754')
             }));
-            if (this.isCounsellor) {
-              mappedCards = mappedCards.filter(c =>
-                !c.title.toLowerCase().includes('revenue') &&
-                !c.title.toLowerCase().includes('payment') &&
-                !c.title.toLowerCase().includes('earning') &&
-                !c.title.toLowerCase().includes('sales') &&
-                !c.title.toLowerCase().includes('payout') &&
-                !c.title.toLowerCase().includes('employee') &&
-                !c.title.toLowerCase().includes('branch')
-              );
-            }
             this.summaryCards = mappedCards;
           } else {
             console.warn('[Dashboard] KPI: no cards found in response. Available keys:', Object.keys(res.data));
@@ -201,9 +246,17 @@ export class AdminDashboardComponent implements OnInit {
             }));
           }
           if (res.data.intakeCountrySeries) {
+            // Match the acquisition-funnel chart's rounded bar corners for any
+            // bar-type series the backend returns here, without touching the
+            // underlying data/colors it supplies.
+            const roundedSeries = (res.data.intakeCountrySeries as any[]).map((s: any) =>
+              s?.type === 'bar'
+                ? { ...s, itemStyle: { borderRadius: [8, 8, 0, 0], ...(s.itemStyle || {}) } }
+                : s
+            );
             this.intakeCountryOptions = {
               ...this.intakeCountryOptions,
-              series: res.data.intakeCountrySeries
+              series: roundedSeries
             };
           }
         }
@@ -214,7 +267,9 @@ export class AdminDashboardComponent implements OnInit {
       }
     });
 
-    // Financial
+    // Financial — role-gated (ADMIN, MANAGER, BRANCH_PARTNER only; see
+    // AdminDashboardController.getFinancialSection @PreAuthorize)
+    if (this.canViewFinancial) {
     this.dashboardService.getFinancialData(period).subscribe({
       next: (res) => {
         console.log('[Dashboard] Financial data keys:', res?.data ? Object.keys(res.data) : res);
@@ -301,6 +356,7 @@ export class AdminDashboardComponent implements OnInit {
         this.apiError = 'Failed to load dashboard data. Please try again later.';
       }
     });
+    }
 
     // Tasks
     this.dashboardService.getTasksData(period).subscribe({
@@ -366,7 +422,8 @@ export class AdminDashboardComponent implements OnInit {
       }
     });
 
-    // Team
+    // Team — role-gated (ADMIN, MANAGER, ADMINISTRATIVE_ASSISTANT only)
+    if (this.canViewTeam) {
     this.dashboardService.getTeamData(period).subscribe({
       next: (res) => {
         console.log('[Dashboard] Team data keys:', res?.data ? Object.keys(res.data) : res);
@@ -447,8 +504,10 @@ export class AdminDashboardComponent implements OnInit {
         this.apiError = 'Failed to load dashboard data. Please try again later.';
       }
     });
+    }
 
-    // Referrals
+    // Referrals — role-gated (ADMIN, MANAGER, BRANCH_PARTNER only)
+    if (this.canViewReferrals) {
     this.dashboardService.getReferralsData(period).subscribe({
       next: (res) => {
         console.log('[Dashboard] Referrals data keys:', res?.data ? Object.keys(res.data) : res);
@@ -471,8 +530,10 @@ export class AdminDashboardComponent implements OnInit {
         this.apiError = 'Failed to load dashboard data. Please try again later.';
       }
     });
+    }
 
-    // Audit
+    // Audit — role-gated (ADMIN only)
+    if (this.canViewAudit) {
     this.dashboardService.getAuditData(period).subscribe({
       next: (res) => {
         console.log('[Dashboard] Audit response data keys:', res?.data ? Object.keys(res.data) : res);
@@ -506,6 +567,7 @@ export class AdminDashboardComponent implements OnInit {
         this.apiError = 'Failed to load dashboard data. Please try again later.';
       }
     });
+    }
   }
 
   // --- TOP CARDS (Sparklines) ---
@@ -550,6 +612,7 @@ export class AdminDashboardComponent implements OnInit {
       type: 'bar',
       barWidth: '55%',
       colorBy: 'data',
+      itemStyle: { borderRadius: [8, 8, 0, 0] },
       label: { show: false, position: 'top', fontWeight: 'bold', color: '#3d4454', fontSize: 13 }
     }]
   };
@@ -558,8 +621,9 @@ export class AdminDashboardComponent implements OnInit {
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
     series: [{
       type: 'pie',
-      radius: ['52%', '78%'],
+      radius: ['50%', '75%'],
       avoidLabelOverlap: false,
+      itemStyle: { borderRadius: 8, borderColor: '#ffffff', borderWidth: 3 },
       label: { show: false },
       emphasis: { scale: true, scaleSize: 6 },
       data: []
@@ -597,9 +661,9 @@ export class AdminDashboardComponent implements OnInit {
     yAxis: { type: 'value', axisLabel: { color: '#6c757d' } },
     series: [
       { name: 'Paid', type: 'bar', stack: 'Total', data: [], itemStyle: { color: '#20c997', borderRadius: [0, 0, 0, 0] }, barWidth: '45%' },
-      { name: 'Pending', type: 'bar', stack: 'Total', data: [], itemStyle: { color: '#ffc107' }, barWidth: '45%' },
-      { name: 'Partial', type: 'bar', stack: 'Total', data: [], itemStyle: { color: '#0d6efd' }, barWidth: '45%' },
-      { name: 'Dispute', type: 'bar', stack: 'Total', data: [], itemStyle: { color: '#dc3545', borderRadius: [3, 3, 0, 0] }, barWidth: '45%' }
+      { name: 'Pending', type: 'bar', stack: 'Total', data: [], itemStyle: { color: '#ffc107', borderRadius: [0, 0, 0, 0] }, barWidth: '45%' },
+      { name: 'Partial', type: 'bar', stack: 'Total', data: [], itemStyle: { color: '#0d6efd', borderRadius: [0, 0, 0, 0] }, barWidth: '45%' },
+      { name: 'Dispute', type: 'bar', stack: 'Total', data: [], itemStyle: { color: '#dc3545', borderRadius: [8, 8, 0, 0] }, barWidth: '45%' }
     ]
   };
 
@@ -607,8 +671,9 @@ export class AdminDashboardComponent implements OnInit {
     tooltip: { trigger: 'item', formatter: '{b}: {d}%' },
     series: [{
       type: 'pie',
-      radius: ['52%', '78%'],
+      radius: ['50%', '75%'],
       avoidLabelOverlap: false,
+      itemStyle: { borderRadius: 8, borderColor: '#ffffff', borderWidth: 3 },
       label: { show: false },
       emphasis: { scale: true, scaleSize: 6 },
       data: []
@@ -618,7 +683,12 @@ export class AdminDashboardComponent implements OnInit {
   public paymentDistLegends: any[] = [];
 
   public topPayingEntities: any[] = [];
-
+  public topPayingEntitiesColumns: TableColumn<any>[] = [
+    { key: 'entity', header: this.translate.instant('adminDashboard.entity'), type: 'custom', exportValueFn: r => r.entity, filter: { type: 'text' } },
+    { key: 'type', header: this.translate.instant('adminDashboard.type'), type: 'custom', exportValueFn: r => r.type, filter: { type: 'text' } },
+    { key: 'amount', header: this.translate.instant('adminDashboard.amountStatus'), type: 'custom', exportValueFn: r => `${r.amount} (${r.status})`, filter: { type: 'text' } },
+    { key: 'last', header: this.translate.instant('adminDashboard.last'), type: 'custom', align: 'right', exportValueFn: r => r.last, filter: { type: 'text' } },
+  ];
   public openDisputes: any[] = [];
 
   // --- SECTION 04: TASKS ---
@@ -636,6 +706,22 @@ export class AdminDashboardComponent implements OnInit {
     }
   }
 
+  /** Purely decorative: picks a tabler icon for a KPI card based on its (API-supplied) title. No data/behavior impact. */
+  public getKpiIcon(title: string): string {
+    const t = (title || '').toLowerCase();
+    if (t.includes('student') || t.includes('enroll')) return 'school';
+    if (t.includes('lead') || t.includes('inquir')) return 'user-plus';
+    if (t.includes('referral') || t.includes('partner') || t.includes('commission')) return 'users-group';
+    if (t.includes('employee') || t.includes('staff') || t.includes('team')) return 'users';
+    if (t.includes('branch') || t.includes('office') || t.includes('location')) return 'building';
+    if (t.includes('task') || t.includes('approval') || t.includes('pending')) return 'checklist';
+    if (t.includes('overdue') || t.includes('dispute') || t.includes('alert') || t.includes('escalat')) return 'alert-triangle';
+    if (t.includes('payment') || t.includes('invoice') || t.includes('due') || t.includes('collect')) return 'credit-card';
+    if (t.includes('revenue') || t.includes('earning') || t.includes('sales') || t.includes('income') || t.includes('amount') || t.includes('payout')) return 'currency-dollar';
+    if (t.includes('audit') || t.includes('log') || t.includes('compliance')) return 'file-text';
+    return 'activity';
+  }
+
   public throughputOptions: EChartsOption = {
     tooltip: { trigger: 'axis' },
     legend: { data: ['created', 'completed'], bottom: 0, textStyle: { fontSize: 12 } },
@@ -649,7 +735,13 @@ export class AdminDashboardComponent implements OnInit {
   };
 
   public overdueTasks: any[] = [];
-
+  public overdueTasksColumns: TableColumn<any>[] = [
+    { key: 'task', header: this.translate.instant('taskAccountability.taskTable.colTask'), type: 'custom', exportValueFn: r => r.task, filter: { type: 'text' } },
+    { key: 'assignee', header: this.translate.instant('adminDashboard.assignee'), type: 'custom', exportValueFn: r => r.assignee, filter: { type: 'text' } },
+    { key: 'due', header: this.translate.instant('taskAccountability.taskDetails.due'), type: 'custom', exportValueFn: r => r.due, filter: { type: 'text' } },
+    { key: 'priority', header: this.translate.instant('taskAccountability.taskTable.colPriority'), type: 'custom', exportValueFn: r => r.priority, filter: { type: 'text' } },
+    { key: 'late', header: this.translate.instant('adminDashboard.late'), type: 'custom', align: 'right', exportValueFn: r => r.late, filter: { type: 'text' } },
+  ];
   public workload: any[] = [];
 
   // --- SECTION 05: TEAM & BRANCHES ---
@@ -660,6 +752,15 @@ export class AdminDashboardComponent implements OnInit {
   public pendingApprovals: any[] = [];
 
   public branchPerformance: any[] = [];
+  public branchPerformanceColumns: TableColumn<any>[] = [
+    { key: 'branch', header: this.translate.instant('adminDashboard.branch'), type: 'custom', exportValueFn: r => r.branch, filter: { type: 'text' } },
+    { key: 'students', header: this.translate.instant('adminDashboard.studentsCol'), type: 'custom', align: 'center', exportValueFn: r => r.students, filter: { type: 'number-range', getValue: r => r.students } },
+    { key: 'active', header: this.translate.instant('common.active'), type: 'custom', align: 'center', exportValueFn: r => r.active, filter: { type: 'number-range', getValue: r => r.active } },
+    { key: 'revenue', header: this.translate.instant('adminDashboard.revenue'), type: 'custom', align: 'center', exportValueFn: r => r.revenue, filter: { type: 'text' } },
+    { key: 'tasks', header: this.translate.instant('nav.tasks'), type: 'custom', align: 'center', exportValueFn: r => r.tasks, filter: { type: 'number-range', getValue: r => r.tasks } },
+    { key: 'team', header: this.translate.instant('adminDashboard.team'), type: 'custom', align: 'center', exportValueFn: r => r.team, filter: { type: 'number-range', getValue: r => r.team } },
+    { key: 'health', header: this.translate.instant('adminDashboard.health'), type: 'custom', maxWidth: '220px', exportValueFn: r => `${r.health}%`, filter: { type: 'number-range', getValue: r => r.health } },
+  ];
 
   // --- SECTION 06: REFERRALS & PARTNERS ---
   public referralMetrics: any[] = [];
@@ -681,9 +782,22 @@ export class AdminDashboardComponent implements OnInit {
   public referralFunnel: any[] = [];
 
   public topReferrers: any[] = [];
-
+  public topReferrersColumns: TableColumn<any>[] = [
+    { key: 'rank', header: '#', type: 'custom', exportValueFn: r => r.rank },
+    { key: 'partner', header: this.translate.instant('adminDashboard.partner'), type: 'custom', exportValueFn: r => r.partner, filter: { type: 'text' } },
+    { key: 'type', header: this.translate.instant('adminDashboard.type'), type: 'custom', exportValueFn: r => r.type, filter: { type: 'text' } },
+    { key: 'students', header: this.translate.instant('adminDashboard.studentsCol'), type: 'custom', align: 'center', exportValueFn: r => r.students, filter: { type: 'number-range', getValue: r => r.students } },
+    { key: 'commission', header: this.translate.instant('adminDashboard.commission'), type: 'custom', align: 'right', exportValueFn: r => r.commission, filter: { type: 'text' } },
+    { key: 'share', header: this.translate.instant('adminDashboard.share'), type: 'custom', maxWidth: '220px', exportValueFn: r => `${r.share}%`, filter: { type: 'number-range', getValue: r => r.share } },
+  ];
   // --- SECTION 07: AUDIT & ACTIVITY ---
   public auditLog: any[] = [];
-
+  public auditLogColumns: TableColumn<any>[] = [
+    { key: 'time', header: this.translate.instant('adminDashboard.time'), type: 'custom', exportValueFn: r => r.time, filter: { type: 'text' } },
+    { key: 'action', header: this.translate.instant('adminDashboard.action'), type: 'custom', exportValueFn: r => r.action, filter: { type: 'text' } },
+    { key: 'entity', header: this.translate.instant('adminDashboard.entity'), type: 'custom', exportValueFn: r => r.entity, filter: { type: 'text' } },
+    { key: 'actor', header: this.translate.instant('adminDashboard.actor'), type: 'custom', exportValueFn: r => r.actor, filter: { type: 'text' } },
+    { key: 'change', header: this.translate.instant('adminDashboard.change'), type: 'custom', exportValueFn: r => r.change, filter: { type: 'text' } },
+  ];
   public activityFeed: any[] = [];
 }

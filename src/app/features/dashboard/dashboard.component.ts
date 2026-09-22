@@ -15,6 +15,7 @@ import {
   ApexMarkers,
   ApexResponsive,
 } from 'ng-apexcharts';
+import { TableColumn } from '../../shared/components/data-table/data-table.models';
 
 interface month {
   value: string;
@@ -137,8 +138,30 @@ export class AppDashboardComponent {
   public yearlyChart!: Partial<yearlyChart> | any;
   public monthlyChart!: Partial<monthlyChart> | any;
 
-  displayedColumns: string[] = ['assigned', 'name', 'priority', 'budget'];
   dataSource = ELEMENT_DATA;
+
+  topProjectsColumns: TableColumn<productsData>[] = [
+    {
+      key: 'assigned', header: 'Assigned', type: 'avatar',
+      avatarFn: r => r.imagePath, valueFn: r => r.uname, subFn: r => r.position,
+      filter: { type: 'text', getValue: r => `${r.uname} ${r.position}` },
+    },
+    { key: 'name', header: 'Name', type: 'text', valueFn: r => r.productName, filter: { type: 'text' } },
+    {
+      key: 'priority', header: 'Priority', type: 'custom', exportValueFn: r => r.priority,
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'low', label: 'Low' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'high', label: 'High' },
+          { value: 'critical', label: 'Critical' },
+        ],
+        getValue: r => r.priority,
+      },
+    },
+    { key: 'budget', header: 'Budget', type: 'text', valueFn: r => '$' + r.budget + 'k', filter: { type: 'number-range', getValue: r => r.budget } },
+  ];
 
   months: month[] = [
     { value: 'mar', viewValue: 'March 2023' },

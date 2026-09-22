@@ -1,4 +1,4 @@
-<div class="admin-dashboard">
+<div class="admin-dashboard" [style.--role-accent]="roleAccent">
 
 
   <div class="container-fluid px-3 px-md-4 px-lg-5 pt-4 pb-2">
@@ -21,7 +21,13 @@
     <div class="metrics-grid mb-4">
       <div class="op-card card-sm m-0 animate-card" *ngFor="let card of summaryCards; let i = index"
         [style.animation-delay]="(i * 55) + 'ms'">
-        <div class="card-label">{{ card.title }}</div>
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="card-label">{{ card.title }}</div>
+          <div class="card-icon-chip" [style.background]="(card.trendColor || '#198754') + '18'"
+            [style.color]="card.trendColor || '#198754'">
+            <i-tabler [name]="getKpiIcon(card.title)"></i-tabler>
+          </div>
+        </div>
         <div class="d-flex align-items-center justify-content-between">
           <div class="card-value" [appAnimatedNumber]="card.value" [prefix]="card.prefix || ''"
             [suffix]="card.suffix || ''" [isDecimal]="card.value?.toString()?.includes('.')">0</div>
@@ -43,7 +49,7 @@
           <div class="d-flex justify-content-between mb-4">
             <div>
               <div class="card-label text-primary">{{ 'adminDashboard.students' | translate }}</div>
-              <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.acquisitionFunnel' | translate }}</div>
+              <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.acquisitionFunnel' | translate }}</div>
             </div>
           </div>
           <div style="height: 280px;" class="mt-4 pt-2">
@@ -62,9 +68,9 @@
         </div>
       </div>
       <div class="col-lg-4 d-flex flex-column gap-4">
-        <div class="op-card p-4 flex-grow-1 animate-card" style="animation-delay:120ms" *ngIf="!isCounsellor">
+        <div class="op-card p-4 flex-grow-1 animate-card" style="animation-delay:120ms" *ngIf="!isCounsellorRole">
           <div class="card-label text-primary">{{ 'adminDashboard.source' | translate }}</div>
-          <div class="fs-5 fw-bold text-dark mb-2" style="font-weight: 900 !important;">{{ 'adminDashboard.referralVsCompany' | translate }}</div>
+          <div class="fs-5 fw-bold text-dark mb-2" style="font-weight: 700 !important;">{{ 'adminDashboard.referralVsCompany' | translate }}</div>
           <div style="height: 200px;">
             <div echarts [options]="referralCompanyOptions" style="height: 100%;"></div>
           </div>
@@ -78,7 +84,7 @@
         </div>
         <div class="op-card p-4 flex-grow-1 animate-card" style="animation-delay:160ms">
           <div class="card-label text-primary">{{ 'adminDashboard.geo' | translate }}</div>
-          <div class="fs-5 fw-bold text-dark mb-3" style="font-weight: 900 !important;">{{ 'adminDashboard.topCountries' | translate }}</div>
+          <div class="fs-5 fw-bold text-dark mb-3" style="font-weight: 700 !important;">{{ 'adminDashboard.topCountries' | translate }}</div>
           <div class="list-row" *ngFor="let country of topCountries">
             <div class="rank-badge">{{ country.rank }}</div>
             <div>
@@ -95,7 +101,7 @@
       <div class="col-12">
         <div class="op-card p-4 animate-card" style="animation-delay:100ms">
           <div class="card-label text-primary">{{ 'adminDashboard.trend' | translate }}</div>
-          <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.intakeByCountry' | translate }}</div>
+          <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.intakeByCountry' | translate }}</div>
           <div style="height: 250px;">
             <div echarts [options]="intakeCountryOptions" style="height: 100%;"></div>
           </div>
@@ -104,7 +110,7 @@
     </div>
 
     <!-- SECTION 03: FINANCIAL -->
-    <ng-container *ngIf="!isCounsellor">
+    <ng-container *ngIf="canViewFinancial">
       <div class="section-label animate-section">{{ 'adminDashboard.section3' | translate }}</div>
       <div class="row g-4 mb-5">
         <div class="col" *ngFor="let m of financialMetrics; let i = index">
@@ -119,7 +125,7 @@
         <div class="col-lg-8">
           <div class="op-card p-4 h-100 animate-card" style="animation-delay:80ms">
             <div class="card-label text-primary">{{ 'adminDashboard.payments' | translate }}</div>
-            <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.statusByMonth' | translate }}</div>
+            <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.statusByMonth' | translate }}</div>
             <div class="text-muted fs-2 mb-4">{{ 'adminDashboard.inLakhs' | translate }}</div>
             <div style="height: 250px;">
               <div echarts [options]="paymentsStatusOptions" style="height: 100%;"></div>
@@ -129,7 +135,7 @@
         <div class="col-lg-4">
           <div class="op-card p-4 h-100 animate-card" style="animation-delay:140ms">
             <div class="card-label text-primary">{{ 'adminDashboard.methods' | translate }}</div>
-            <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 900 !important;">{{ 'adminDashboard.paymentDistribution' | translate }}</div>
+            <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 700 !important;">{{ 'adminDashboard.paymentDistribution' | translate }}</div>
             <div style="height: 220px;">
               <div echarts [options]="paymentDistributionOptions" style="height: 100%;"></div>
             </div>
@@ -153,32 +159,24 @@
             <div class="d-flex justify-content-between mb-4">
               <div>
                 <div class="card-label text-primary">{{ 'adminDashboard.receivables' | translate }}</div>
-                <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.topPayingEntities' | translate }}</div>
+                <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.topPayingEntities' | translate }}</div>
               </div>
               <a href="#" class="link-all-details">{{ 'partnerDashboard.allDetails' | translate }} <i-tabler name="chevron-right"
                   class="icon-14"></i-tabler></a>
             </div>
-            <table class="op-table">
-              <thead>
-                <tr>
-                  <th>{{ 'adminDashboard.entity' | translate }}</th>
-                  <th>{{ 'adminDashboard.type' | translate }}</th>
-                  <th>{{ 'adminDashboard.amountStatus' | translate }}</th>
-                  <th class="text-end">{{ 'adminDashboard.last' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let ent of topPayingEntities">
-                  <td class="fw-bold">{{ ent.entity }}</td>
-                  <td class="text-muted fw-normal">{{ ent.type }}</td>
-                  <td>
-                    <span class="fw-bold me-2">{{ ent.amount }}</span>
-                    <span class="op-badge badge-{{ ent.status | lowercase }}">{{ ent.status }}</span>
-                  </td>
-                  <td class="text-end text-muted fw-normal">{{ ent.last }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <app-data-table
+              [columns]="topPayingEntitiesColumns"
+              [rows]="topPayingEntities"
+              exportFileName="top-paying-entities"
+            >
+              <ng-template appCellDef="entity" let-ent="row"><span class="fw-bold">{{ ent.entity }}</span></ng-template>
+              <ng-template appCellDef="type" let-ent="row"><span class="text-muted fw-normal">{{ ent.type }}</span></ng-template>
+              <ng-template appCellDef="amount" let-ent="row">
+                <span class="fw-bold me-2">{{ ent.amount }}</span>
+                <span class="op-badge badge-{{ ent.status | lowercase }}">{{ ent.status }}</span>
+              </ng-template>
+              <ng-template appCellDef="last" let-ent="row"><span class="text-muted fw-normal">{{ ent.last }}</span></ng-template>
+            </app-data-table>
           </div>
         </div>
         <div class="col-lg-4">
@@ -186,7 +184,7 @@
             <div class="d-flex justify-content-between align-items-start mb-4">
               <div>
                 <div class="card-label text-primary">{{ 'adminDashboard.disputes' | translate }}</div>
-                <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.openDisputes' | translate }}</div>
+                <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.openDisputes' | translate }}</div>
               </div>
               <span class="badge bg-danger-subtle text-danger fw-bold py-1 px-2" style="font-size:11px;">{{ 'adminDashboard.openCount' | translate:{ count: 2 } }}</span>
             </div>
@@ -213,7 +211,7 @@
       <div class="col-lg-5">
         <div class="op-card p-4 h-100 animate-card" style="animation-delay:60ms">
           <div class="card-label text-primary">{{ 'taskAccountability.shell.title' | translate }}</div>
-          <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.priorityHeatmap' | translate }}</div>
+          <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.priorityHeatmap' | translate }}</div>
           <div class="text-muted fs-2 mb-4">{{ 'adminDashboard.statusXPriority' | translate }}</div>
           <div class="heatmap-grid">
             <div class="hm-header">
@@ -240,7 +238,7 @@
       <div class="col-lg-7">
         <div class="op-card p-4 h-100 animate-card" style="animation-delay:120ms">
           <div class="card-label text-primary">{{ 'adminDashboard.throughput' | translate }}</div>
-          <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.createdVsCompleted' | translate }}</div>
+          <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.createdVsCompleted' | translate }}</div>
           <div class="text-muted fs-2 mb-4">{{ 'adminDashboard.weeklyTrend' | translate }}</div>
           <div style="height: 260px;">
             <div echarts [options]="throughputOptions" style="height: 100%;"></div>
@@ -249,44 +247,34 @@
       </div>
     </div>
     <div class="row g-4 mb-5">
-      <div [class]="isCounsellor ? 'col-12' : 'col-lg-7'">
+      <div [class]="canViewTeam ? 'col-lg-7' : 'col-12'">
         <div class="op-card p-4 h-100 animate-card" style="animation-delay:80ms">
           <div class="d-flex justify-content-between mb-4">
             <div>
               <div class="card-label text-primary">{{ 'adminDashboard.alerts' | translate }}</div>
-              <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.overdueTasks' | translate }}</div>
+              <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.overdueTasks' | translate }}</div>
             </div>
             <span class="badge bg-danger-subtle text-danger fw-bold py-1 px-2" style="font-size:11px;">{{ 'adminDashboard.itemsCount' | translate:{ count: overdueTasks.length } }}</span>
           </div>
-          <table class="op-table">
-            <thead>
-              <tr>
-                <th>{{ 'taskAccountability.taskTable.colTask' | translate }}</th>
-                <th>{{ 'adminDashboard.assignee' | translate }}</th>
-                <th>{{ 'taskAccountability.taskDetails.due' | translate }}</th>
-                <th>{{ 'taskAccountability.taskTable.colPriority' | translate }}</th>
-                <th class="text-end">{{ 'adminDashboard.late' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let t of overdueTasks">
-                <td class="fw-bold">{{ t.task }}</td>
-                <td class="text-muted fw-normal">{{ t.assignee }}</td>
-                <td class="text-muted fw-normal">{{ t.due }}</td>
-                <td>
-                  <span class="priority-badge" [style.color]="t.priColor" [style.background-color]="t.priBg">{{
-                    t.priority }}</span>
-                </td>
-                <td class="text-end text-danger fw-bold">{{ t.late }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <app-data-table
+            [columns]="overdueTasksColumns"
+            [rows]="overdueTasks"
+            exportFileName="overdue-tasks"
+          >
+            <ng-template appCellDef="task" let-t="row"><span class="fw-bold">{{ t.task }}</span></ng-template>
+            <ng-template appCellDef="assignee" let-t="row"><span class="text-muted fw-normal">{{ t.assignee }}</span></ng-template>
+            <ng-template appCellDef="due" let-t="row"><span class="text-muted fw-normal">{{ t.due }}</span></ng-template>
+            <ng-template appCellDef="priority" let-t="row">
+              <span class="priority-badge" [style.color]="t.priColor" [style.background-color]="t.priBg">{{ t.priority }}</span>
+            </ng-template>
+            <ng-template appCellDef="late" let-t="row"><span class="text-danger fw-bold">{{ t.late }}</span></ng-template>
+          </app-data-table>
         </div>
       </div>
-      <div class="col-lg-5" *ngIf="!isCounsellor">
+      <div class="col-lg-5" *ngIf="canViewTeam">
         <div class="op-card p-4 h-100 animate-card" style="animation-delay:140ms">
           <div class="card-label text-primary">{{ 'adminDashboard.workload' | translate }}</div>
-          <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 900 !important;">{{ 'adminDashboard.employeeTaskLoad' | translate }}</div>
+          <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 700 !important;">{{ 'adminDashboard.employeeTaskLoad' | translate }}</div>
           <div class="mb-4 pb-1" *ngFor="let w of workload">
             <div class="d-flex justify-content-between fw-bold fs-3 mb-2">
               <div class="text-dark">{{ w.name }}</div>
@@ -308,13 +296,13 @@
     </div>
 
     <!-- SECTION 05: TEAM & BRANCHES -->
-    <ng-container *ngIf="!isCounsellor">
+    <ng-container *ngIf="canViewTeam">
       <div class="section-label animate-section">{{ 'adminDashboard.section5' | translate }}</div>
       <div class="row g-4 mb-5">
         <div class="col-lg-4">
           <div class="op-card p-4 h-100 animate-card" style="animation-delay:60ms">
             <div class="card-label text-primary">{{ 'adminDashboard.team' | translate }}</div>
-            <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 900 !important;">{{ 'adminDashboard.roleBreakdown' | translate }}</div>
+            <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 700 !important;">{{ 'adminDashboard.roleBreakdown' | translate }}</div>
             <div class="mb-4" *ngFor="let r of roleBreakdown">
               <div class="d-flex justify-content-between fw-bold fs-3 mb-2">
                 <div class="text-dark">{{ r.role }}</div>
@@ -332,7 +320,7 @@
             <div class="d-flex justify-content-between mb-4">
               <div>
                 <div class="card-label text-primary">{{ 'adminDashboard.performance' | translate }}</div>
-                <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.leaderboard' | translate }}</div>
+                <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.leaderboard' | translate }}</div>
               </div>
               <i-tabler name="trophy" class="text-warning" style="width:22px;height:22px;"></i-tabler>
             </div>
@@ -352,7 +340,7 @@
         <div class="col-lg-4">
           <div class="op-card p-4 h-100 dark-card animate-card" style="animation-delay:180ms">
             <div class="card-label" style="color:#5b7fa6;">{{ 'partnerDashboard.quick' | translate }}</div>
-            <div class="fs-5 fw-bold text-white mb-4" style="font-weight: 900 !important;">{{ 'adminDashboard.pendingApprovals' | translate }}</div>
+            <div class="fs-5 fw-bold text-white mb-4" style="font-weight: 700 !important;">{{ 'adminDashboard.pendingApprovals' | translate }}</div>
             <div class="quick-card" *ngFor="let qa of pendingApprovals">
               <div class="icon-box {{ qa.color }}">
                 <i-tabler [name]="qa.icon" class="icon-16"></i-tabler>
@@ -367,47 +355,32 @@
         <div class="col-12">
           <div class="op-card p-4 animate-card" style="animation-delay:80ms">
             <div class="card-label text-primary">{{ 'adminDashboard.network' | translate }}</div>
-            <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.branchPerformance' | translate }}</div>
+            <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.branchPerformance' | translate }}</div>
             <div class="text-muted fs-2 mb-4">{{ 'adminDashboard.compositeHealth' | translate }}</div>
-            <table class="op-table">
-              <thead>
-                <tr>
-                  <th>{{ 'adminDashboard.branch' | translate }}</th>
-                  <th class="text-center">{{ 'adminDashboard.studentsCol' | translate }}</th>
-                  <th class="text-center">{{ 'common.active' | translate }}</th>
-                  <th class="text-center">{{ 'adminDashboard.revenue' | translate }}</th>
-                  <th class="text-center">{{ 'nav.tasks' | translate }}</th>
-                  <th class="text-center">{{ 'adminDashboard.team' | translate }}</th>
-                  <th style="width:220px;">{{ 'adminDashboard.health' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let b of branchPerformance">
-                  <td class="fw-bold">{{ b.branch }}</td>
-                  <td class="text-center text-muted fw-normal">{{ b.students }}</td>
-                  <td class="text-center text-muted fw-normal">{{ b.active }}</td>
-                  <td class="text-center fw-bold">{{ b.revenue }}</td>
-                  <td class="text-center text-muted fw-normal">{{ b.tasks }}</td>
-                  <td class="text-center text-muted fw-normal">{{ b.team }}</td>
-                  <td>
-                    <div class="d-flex align-items-center gap-3">
-                      <div class="progress flex-grow-1" style="height:6px;background:#e9ecef;border-radius:3px;">
-                        <div class="progress-bar" [style.width.%]="b.health" [style.background-color]="b.hColor"
-                          style="border-radius:3px;transition:width 1.2s ease;"></div>
-                      </div>
-                      <span class="fw-bold fs-3">{{ b.health }}</span>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <app-data-table [columns]="branchPerformanceColumns" [rows]="branchPerformance" exportFileName="branch-performance">
+              <ng-template appCellDef="branch" let-b="row"><span class="fw-bold">{{ b.branch }}</span></ng-template>
+              <ng-template appCellDef="students" let-b="row"><span class="text-muted fw-normal">{{ b.students }}</span></ng-template>
+              <ng-template appCellDef="active" let-b="row"><span class="text-muted fw-normal">{{ b.active }}</span></ng-template>
+              <ng-template appCellDef="revenue" let-b="row"><span class="fw-bold">{{ b.revenue }}</span></ng-template>
+              <ng-template appCellDef="tasks" let-b="row"><span class="text-muted fw-normal">{{ b.tasks }}</span></ng-template>
+              <ng-template appCellDef="team" let-b="row"><span class="text-muted fw-normal">{{ b.team }}</span></ng-template>
+              <ng-template appCellDef="health" let-b="row">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="progress flex-grow-1" style="height:6px;background:#e9ecef;border-radius:3px;">
+                    <div class="progress-bar" [style.width.%]="b.health" [style.background-color]="b.hColor"
+                      style="border-radius:3px;transition:width 1.2s ease;"></div>
+                  </div>
+                  <span class="fw-bold fs-3">{{ b.health }}</span>
+                </div>
+              </ng-template>
+            </app-data-table>
           </div>
         </div>
       </div>
     </ng-container>
 
     <!-- SECTION 06: REFERRALS & PARTNERS -->
-    <ng-container *ngIf="!isCounsellor">
+    <ng-container *ngIf="canViewReferrals">
       <div class="section-label animate-section">{{ 'adminDashboard.section6' | translate }}</div>
       <div class="row g-4 mb-5">
         <div class="col" *ngFor="let rm of referralMetrics; let i = index">
@@ -422,7 +395,7 @@
         <div class="col-lg-8">
           <div class="op-card p-4 h-100 animate-card" style="animation-delay:80ms">
             <div class="card-label text-primary">{{ 'adminDashboard.commissions' | translate }}</div>
-            <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.earningsByPartnerType' | translate }}</div>
+            <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.earningsByPartnerType' | translate }}</div>
             <div class="text-muted fs-2 mb-4">{{ 'adminDashboard.inLakhs' | translate }}</div>
             <div style="height: 250px;">
               <div echarts [options]="earningsPartnerOptions" style="height: 100%;"></div>
@@ -432,7 +405,7 @@
         <div class="col-lg-4">
           <div class="op-card p-4 h-100 animate-card" style="animation-delay:140ms">
             <div class="card-label text-primary">{{ 'adminDashboard.conversion' | translate }}</div>
-            <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 900 !important;">{{ 'adminDashboard.referralFunnel' | translate }}</div>
+            <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 700 !important;">{{ 'adminDashboard.referralFunnel' | translate }}</div>
             <div class="mb-3" *ngFor="let rf of referralFunnel">
               <div class="d-flex justify-content-between fw-bold fs-3 mb-2">
                 <div class="text-dark">{{ rf.label }}</div>
@@ -452,44 +425,33 @@
         <div class="col-12">
           <div class="op-card p-4 animate-card" style="animation-delay:80ms">
             <div class="card-label text-primary">{{ 'adminDashboard.partners' | translate }}</div>
-            <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 900 !important;">{{ 'adminDashboard.topReferrers' | translate }}</div>
-            <table class="op-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>{{ 'adminDashboard.partner' | translate }}</th>
-                  <th>{{ 'adminDashboard.type' | translate }}</th>
-                  <th class="text-center">{{ 'adminDashboard.studentsCol' | translate }}</th>
-                  <th class="text-end">{{ 'adminDashboard.commission' | translate }}</th>
-                  <th style="width:220px;">{{ 'adminDashboard.share' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let ref of topReferrers">
-                  <td class="text-muted fw-normal">{{ ref.rank }}</td>
-                  <td class="fw-bold">{{ ref.partner }}</td>
-                  <td>
-                    <span class="type-badge" [style.background]="ref.typeBg" [style.color]="ref.typeColor">{{ ref.type
-                      }}</span>
-                  </td>
-                  <td class="text-center text-muted fw-normal">{{ ref.students }}</td>
-                  <td class="text-end fw-bold">{{ ref.commission }}</td>
-                  <td>
-                    <div class="progress" style="height:6px;background:#e9ecef;border-radius:3px;">
-                      <div class="progress-bar" [style.width.%]="ref.share"
-                        style="background-color:#0d6efd;border-radius:3px;transition:width 1.2s ease;"></div>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="fs-5 fw-bold text-dark mb-4" style="font-weight: 700 !important;">{{ 'adminDashboard.topReferrers' | translate }}</div>
+            <app-data-table
+              [columns]="topReferrersColumns"
+              [rows]="topReferrers"
+              exportFileName="top-referrers"
+            >
+              <ng-template appCellDef="rank" let-ref="row"><span class="text-muted fw-normal">{{ ref.rank }}</span></ng-template>
+              <ng-template appCellDef="partner" let-ref="row"><span class="fw-bold">{{ ref.partner }}</span></ng-template>
+              <ng-template appCellDef="type" let-ref="row">
+                <span class="type-badge" [style.background]="ref.typeBg" [style.color]="ref.typeColor">{{ ref.type }}</span>
+              </ng-template>
+              <ng-template appCellDef="students" let-ref="row"><span class="text-muted fw-normal">{{ ref.students }}</span></ng-template>
+              <ng-template appCellDef="commission" let-ref="row"><span class="fw-bold">{{ ref.commission }}</span></ng-template>
+              <ng-template appCellDef="share" let-ref="row">
+                <div class="progress" style="height:6px;background:#e9ecef;border-radius:3px;">
+                  <div class="progress-bar" [style.width.%]="ref.share"
+                    style="background-color:#0d6efd;border-radius:3px;transition:width 1.2s ease;"></div>
+                </div>
+              </ng-template>
+            </app-data-table>
           </div>
         </div>
       </div>
     </ng-container>
 
     <!-- SECTION 07: AUDIT & ACTIVITY -->
-    <ng-container *ngIf="!isCounsellor">
+    <ng-container *ngIf="canViewAudit">
       <div class="section-label animate-section">{{ 'adminDashboard.section7' | translate }}</div>
       <div class="row g-4 mb-5">
         <div class="col-lg-8">
@@ -497,36 +459,27 @@
             <div class="d-flex justify-content-between align-items-start mb-4">
               <div>
                 <div class="card-label text-primary">{{ 'adminDashboard.compliance' | translate }}</div>
-                <div class="fs-5 fw-bold text-dark" style="font-weight: 900 !important;">{{ 'adminDashboard.auditLog' | translate }}</div>
+                <div class="fs-5 fw-bold text-dark" style="font-weight: 700 !important;">{{ 'adminDashboard.auditLog' | translate }}</div>
               </div>
             </div>
-            <table class="op-table">
-              <thead>
-                <tr>
-                  <th>{{ 'adminDashboard.time' | translate }}</th>
-                  <th>{{ 'adminDashboard.action' | translate }}</th>
-                  <th>{{ 'adminDashboard.entity' | translate }}</th>
-                  <th>{{ 'adminDashboard.actor' | translate }}</th>
-                  <th>{{ 'adminDashboard.change' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let log of auditLog">
-                  <td class="text-muted fw-bold" style="font-variant-numeric:tabular-nums;">{{ log.time }}</td>
-                  <td><span class="audit-badge badge-{{ log.actionClass }}">{{ log.action }}</span></td>
-                  <td class="text-muted fw-normal" style="font-family:monospace;font-size:12px;">{{ log.entity }}</td>
-                  <td class="fw-bold">{{ log.actor }}</td>
-                  <td [class]="log.changeClass" style="font-size:12px;">{{ log.change }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <app-data-table
+              [columns]="auditLogColumns"
+              [rows]="auditLog"
+              exportFileName="audit-log"
+            >
+              <ng-template appCellDef="time" let-log="row"><span class="text-muted fw-bold" style="font-variant-numeric:tabular-nums;">{{ log.time }}</span></ng-template>
+              <ng-template appCellDef="action" let-log="row"><span class="audit-badge badge-{{ log.actionClass }}">{{ log.action }}</span></ng-template>
+              <ng-template appCellDef="entity" let-log="row"><span class="text-muted fw-normal" style="font-family:monospace;font-size:12px;">{{ log.entity }}</span></ng-template>
+              <ng-template appCellDef="actor" let-log="row"><span class="fw-bold">{{ log.actor }}</span></ng-template>
+              <ng-template appCellDef="change" let-log="row"><span [class]="log.changeClass" style="font-size:12px;">{{ log.change }}</span></ng-template>
+            </app-data-table>
           </div>
         </div>
         <div class="col-lg-4">
           <div class="op-card p-4 h-100 dark-card animate-card" style="animation-delay:120ms">
             <div class="d-flex align-items-center gap-2 mb-4">
               <span class="live-badge">{{ 'adminDashboard.live' | translate }}</span>
-              <div class="fs-5 fw-bold text-white" style="font-weight: 900 !important;">{{ 'adminDashboard.activityFeed' | translate }}</div>
+              <div class="fs-5 fw-bold text-white" style="font-weight: 700 !important;">{{ 'adminDashboard.activityFeed' | translate }}</div>
             </div>
             <div class="activity-item" *ngFor="let item of activityFeed">
               <span class="activity-dot dot-{{ item.color }}"></span>

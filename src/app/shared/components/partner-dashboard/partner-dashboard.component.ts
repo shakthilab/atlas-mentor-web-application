@@ -3,6 +3,7 @@ import { EChartsOption } from 'echarts';
 import * as echarts from 'echarts';
 import { PartnerService } from '../../../core/services/partner.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { TableColumn } from '../data-table/data-table.models';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -17,6 +18,13 @@ export class PartnerDashboardComponent implements OnInit {
   public payoutStatusOptions: EChartsOption = {};
   public payoutDistLegends: any[] = [];
   public recentStudents: any[] = [];
+  public recentStudentsColumns: TableColumn<any>[] = [
+    { key: 'name', header: this.translate.instant('partnerDashboard.student'), type: 'custom', exportValueFn: r => r.name, filter: { type: 'text' } },
+    { key: 'enrolled', header: this.translate.instant('partnerDashboard.enrolled'), type: 'custom', exportValueFn: r => r.enrolled, filter: { type: 'text' } },
+    { key: 'status', header: this.translate.instant('taskAccountability.taskTable.colStatus'), type: 'custom', exportValueFn: r => r.status, filter: { type: 'text' } },
+    { key: 'amount', header: this.translate.instant('partnerDashboard.amount'), type: 'custom', exportValueFn: r => r.amount, filter: { type: 'text' } },
+    { key: 'progress', header: this.translate.instant('partnerDashboard.progress'), type: 'custom', align: 'right', maxWidth: '160px', exportValueFn: r => `${r.progress}%`, filter: { type: 'number-range', getValue: r => r.progress } },
+  ];
   public quickStats: any[] = [];
   public greeting = '';
   public userName = '';

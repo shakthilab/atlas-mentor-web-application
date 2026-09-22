@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { normalizeListEnvelope } from '../utils/api-response.util';
 
 export interface BranchResponse {
   success: boolean;
@@ -78,15 +79,32 @@ export class HierarchyService {
 
   getBranches(includeInactive: boolean = true): Observable<BranchResponse> {
     return this.http.get<any>(`${this.apiUrl}/branches?includeInactive=${includeInactive}`).pipe(
-      map(res => {
-        if (res && res.data) {
-          const rawData = res.data;
-          const branchesList = Array.isArray(rawData) ? rawData : (rawData.content || []);
-          return { ...res, data: branchesList };
-        }
-        return { success: res?.success || false, message: res?.message || '', data: [] };
-      })
+      map(res => normalizeListEnvelope<Branch>(res, { message: res?.message || '' }))
     );
+  }
+
+  getBranchesPaginated(page: number, size: number, includeInactive: boolean = true): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/branches?page=${page}&size=${size}&includeInactive=${includeInactive}`);
+  }
+
+  getBranchManagers(): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/branches/managers`);
+  }
+
+  createBranch(payload: { name: string; location: string; managerId: number | null; status: string }): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/branches`, payload);
+  }
+
+  updateBranch(branchId: number, payload: { name: string; location: string; managerId: number | null; status: string }): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/branches/${branchId}`, payload);
+  }
+
+  updateBranchStatus(branchId: number, status: 'ACTIVE' | 'INACTIVE'): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/branches/${branchId}/status`, { status });
+  }
+
+  deleteBranch(branchId: number): Observable<any> {
+    return this.http.delete<any>(`${this.apiUrl}/branches/${branchId}`);
   }
 
   getUnassignedEmployees(managerId?: number): Observable<any> {

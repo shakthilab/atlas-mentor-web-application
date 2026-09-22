@@ -7,6 +7,7 @@ import { ResourceService, ResourceData } from '../../../core/services/resource.s
 import { AddResourceDialogComponent } from './add-resource-dialog/add-resource-dialog.component';
 import { ResourceDetailsDialogComponent } from './resource-details-dialog/resource-details-dialog.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { TableColumn } from '../data-table/data-table.models';
 import { TranslateService } from '@ngx-translate/core';
 
 export interface Resource {
@@ -23,6 +24,13 @@ export interface Resource {
 @Component({
   selector: 'app-resources',
   template: `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Resources</div>
+        <h1 class="page-title">Resources Directory</h1>
+        <p class="page-sub">Shared documents, links, and reference material for the team.</p>
+      </div>
+    </div>
     <div class="table-container">
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
@@ -71,92 +79,53 @@ export interface Resource {
             <span class="f-s-14 text-muted">{{ 'resources.noUploadedResources' | translate }}</span>
           </div>
 
-          <div *ngIf="!isLoading && !hasError && dataSource.data.length > 0 && viewMode === 'table'" class="table-responsive view-container">
-            <table mat-table [dataSource]="dataSource" class="w-100">
-
-              <ng-container matColumnDef="resourceDetail">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'resources.colResourceDetail' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <div class="d-flex align-items-center">
-                    <div class="m-r-12 rounded d-flex align-items-center justify-content-center"
-                         [ngClass]="getIconClass(element.type)"
-                         style="width: 40px; height: 40px; flex-shrink: 0;">
-                      <i-tabler [name]="getFileIcon(element.type)" class="icon-20"></i-tabler>
-                    </div>
-                    <div>
-                      <span class="f-w-600 d-block text-dark f-s-14">{{ element.resourceDetail }}</span>
-                      <span class="f-s-12 text-muted text-truncate d-block" style="max-width: 200px;" [title]="element.originalData?.description || ('resources.noDescription' | translate)">
-                        {{ element.originalData?.description || ('resources.noDescription' | translate) }}
-                      </span>
-                    </div>
+          <div *ngIf="!isLoading && !hasError && dataSource.data.length > 0 && viewMode === 'table'" class="view-container">
+            <app-data-table
+              [columns]="tableColumns"
+              [rows]="dataSource.filteredData"
+              trackByKey="id"
+              [clickableRows]="true"
+              exportFileName="resources"
+              noFilterResultsMessage="No resources on this page match the current filters."
+              (rowClick)="viewDetails($event)"
+            >
+              <ng-template appCellDef="resourceDetail" let-element="row">
+                <div class="d-flex align-items-center">
+                  <div class="m-r-12 rounded d-flex align-items-center justify-content-center"
+                       [ngClass]="getIconClass(element.type)"
+                       style="width: 40px; height: 40px; flex-shrink: 0;">
+                    <i-tabler [name]="getFileIcon(element.type)" class="icon-20"></i-tabler>
                   </div>
-                </td>
-              </ng-container>
+                  <div>
+                    <span class="f-w-600 d-block text-dark f-s-14">{{ element.resourceDetail }}</span>
+                    <span class="f-s-12 text-muted text-truncate d-block" style="max-width: 200px;" [title]="element.originalData?.description || ('resources.noDescription' | translate)">
+                      {{ element.originalData?.description || ('resources.noDescription' | translate) }}
+                    </span>
+                  </div>
+                </div>
+              </ng-template>
 
-              <ng-container matColumnDef="type">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'adminDashboard.type' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ element.type }}</span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="ownership">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'resources.colOwnerType' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ element.ownership }}</span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="storage">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'resources.colStorage' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ element.storage }}</span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="created">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'resources.colCreated' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="text-muted f-s-13">
-                  {{ element.created }}
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="status">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'taskAccountability.taskTable.colStatus' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="status-badge" [ngClass]="element.status">
-                    {{ element.status | titlecase }}
-                  </span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14 text-center">{{ 'common.actions' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="text-center">
-                  <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted" (click)="$event.stopPropagation()">
-                    <i-tabler name="dots" class="icon-18"></i-tabler>
+              <ng-template appRowActions let-element="row">
+                <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted">
+                  <i-tabler name="dots" class="icon-18"></i-tabler>
+                </button>
+                <mat-menu #menu="matMenu" class="cardWithShadow">
+                  <button mat-menu-item (click)="viewDetails(element)">
+                    <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
+                    <span>{{ 'leads.viewDetails' | translate }}</span>
                   </button>
-                  <mat-menu #menu="matMenu" class="cardWithShadow">
-                    <button mat-menu-item (click)="viewDetails(element)">
-                      <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'leads.viewDetails' | translate }}</span>
-                    </button>
-                    <button *ngIf="canCreateResource" mat-menu-item (click)="editResource(element)">
-                      <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'resources.editResource' | translate }}</span>
-                    </button>
-                    <mat-divider *ngIf="canCreateResource"></mat-divider>
-                    <button *ngIf="canCreateResource" mat-menu-item class="text-danger" (click)="deleteResource(element)">
-                      <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
-                      <span>{{ 'common.delete' | translate }}</span>
-                    </button>
-                  </mat-menu>
-                </td>
-              </ng-container>
-
-              <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="element-row cursor-pointer" (click)="viewDetails(row)"></tr>
-            </table>
+                  <button *ngIf="canCreateResource" mat-menu-item (click)="editResource(element)">
+                    <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
+                    <span>{{ 'resources.editResource' | translate }}</span>
+                  </button>
+                  <mat-divider *ngIf="canCreateResource"></mat-divider>
+                  <button *ngIf="canCreateResource" mat-menu-item class="text-danger" (click)="deleteResource(element)">
+                    <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
+                    <span>{{ 'common.delete' | translate }}</span>
+                  </button>
+                </mat-menu>
+              </ng-template>
+            </app-data-table>
           </div>
 
           <!-- Card View -->
@@ -232,9 +201,6 @@ export interface Resource {
     .table-container { padding: 24px; @media (max-width: 768px) { padding: 12px 8px; } }
     mat-card-header { @media (max-width: 576px) { flex-direction: column !important; align-items: flex-start !important; gap: 16px; } }
     .header-actions { @media (max-width: 576px) { width: 100%; justify-content: space-between; } button.desktop-add-btn { white-space: nowrap; flex-shrink: 0; @media (max-width: 576px) { display: none !important; } } }
-    .table-responsive { width: 100%; overflow-x: auto; }
-    table { min-width: 1050px; }
-    .element-row { transition: background-color 0.2s ease; cursor: pointer; &:hover { background-color: #f8fafc; } }
     .cursor-pointer { cursor: pointer; }
 
     .view-container { animation: fadeIn 0.4s ease-in-out; }
@@ -242,7 +208,7 @@ export interface Resource {
     .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; @media (max-width: 576px) { grid-template-columns: 1fr; padding: 16px !important; } }
     .resource-card { transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer; &:hover { transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important; } }
     
-    .view-mode-toggle { background-color: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; overflow: hidden; .toggle-btn { width: 42px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; color: #64748b; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease; &.active { background-color: #2D2E32; color: #ffffff; } &:hover:not(.active) { background-color: #f1f5f9; } } }
+    .view-mode-toggle { background-color: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; overflow: hidden; .toggle-btn { width: 42px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; color: #64748b; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease; &.active { background-color: var(--brand-primary); color: #ffffff; } &:hover:not(.active) { background-color: #f1f5f9; } } }
 
     .status-badge {
       display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 6px; text-transform: capitalize;
@@ -253,7 +219,7 @@ export interface Resource {
 
     .search-box {
       position: relative; display: flex; align-items: center; background-color: #f1f5f9; border-radius: 8px; padding: 0 12px; border: 1px solid #e2e8f0; min-width: 0; height: 38px; transition: all 0.2s ease-in-out;
-      &:focus-within { background-color: #ffffff; border-color: #2D2E32; box-shadow: 0 0 0 3px rgba(45,46,50, 0.1); }
+      &:focus-within { background-color: #ffffff; border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.1); }
       .search-icon { color: #64748b; margin-right: 8px; flex-shrink: 0; }
       .search-input { border: none; background: transparent; outline: none; width: 100%; font-size: 13px; color: #1e293b; &::placeholder { color: #94a3b8; } }
     }
@@ -265,10 +231,10 @@ export interface Resource {
     .icon-bg-image { background-color: rgba(19, 222, 185, 0.1); color: #13deb9; }
     .icon-bg-video { background-color: rgba(250, 137, 107, 0.1); color: #fa896b; }
     .icon-bg-audio { background-color: rgba(183, 136, 255, 0.1); color: #b788ff; }
-    .icon-bg-document { background-color: rgba(0, 0, 0, 0.08); color: #000000; }
+    .icon-bg-document { background-color: rgba(var(--brand-primary-rgb), 0.08); color: var(--brand-primary); }
     .icon-bg-spreadsheet { background-color: rgba(19, 222, 185, 0.1); color: #13deb9; }
     .icon-bg-presentation { background-color: rgba(250, 137, 107, 0.1); color: #fa896b; }
-    .icon-bg-link { background-color: rgba(0, 0, 0, 0.08); color: #000000; }
+    .icon-bg-link { background-color: rgba(var(--brand-primary-rgb), 0.08); color: var(--brand-primary); }
     .icon-bg-archive { background-color: rgba(255, 174, 31, 0.1); color: #ffae1f; }
     .icon-bg-default { background-color: rgba(73, 190, 255, 0.1); color: #49beff; }
 
@@ -288,9 +254,8 @@ export interface Resource {
     }
 
     :host-context(.dark-theme) {
-      .element-row:hover { background-color: var(--dark-hoverbgcolor); }
       .search-box { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .search-input { color: #f8fafc; } }
-      .view-mode-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .toggle-btn { color: #94a3b8; &.active { background-color: #2D2E32; color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } } }
+      .view-mode-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .toggle-btn { color: #94a3b8; &.active { background-color: var(--brand-primary); color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } } }
       .status-badge {
         &.available { background-color: rgba(19, 222, 185, 0.2); color: #80f1d4; }
         &.in-use { background-color: rgba(255, 174, 31, 0.2); color: #ffe082; }
@@ -312,8 +277,34 @@ export class ResourcesComponent implements OnInit, AfterViewInit {
   viewMode: 'table' | 'card' = 'table';
   isLoading = false;
   hasError = false;
-  displayedColumns: string[] = ['resourceDetail', 'type', 'ownership', 'storage', 'created', 'status', 'actions'];
+
   dataSource = new MatTableDataSource<Resource>([]);
+
+  tableColumns: TableColumn<Resource>[] = [
+    { key: 'resourceDetail', header: 'Resource Detail', type: 'custom', filter: { type: 'text', getValue: r => r.resourceDetail } },
+    { key: 'type', header: 'Type', type: 'text', valueFn: r => r.type, maxWidth: '120px', filter: { type: 'text' } },
+    { key: 'ownership', header: 'Owner Type', type: 'text', valueFn: r => r.ownership, maxWidth: '120px', filter: { type: 'text' } },
+    { key: 'storage', header: 'Storage', type: 'text', valueFn: r => r.storage, maxWidth: '110px', filter: { type: 'text' } },
+    {
+      key: 'status', header: 'Status', type: 'pill',
+      valueFn: r => this.titleCase(r.status),
+      classFn: r => this.statusPillClass(r.status),
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'available', label: 'Available' },
+          { value: 'in-use', label: 'In Use' },
+          { value: 'archived', label: 'Archived' },
+        ],
+        getValue: r => r.status,
+      },
+    },
+    {
+      key: 'created', header: 'Created', type: 'date', valueFn: r => r.created,
+      filter: { type: 'date-range', getValue: r => (r.originalData?.createdAt ? new Date(r.originalData.createdAt) : null) },
+    },
+    { key: 'actions', header: 'Actions', type: 'actions', align: 'right' },
+  ];
   
   totalElements = 0;
   pageSize = 10;
@@ -406,6 +397,20 @@ export class ResourcesComponent implements OnInit, AfterViewInit {
     this.loadResources();
   }
 
+  titleCase(value?: string | null): string {
+    if (!value) return '';
+    return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+  }
+
+  statusPillClass(status?: string | null): string {
+    switch ((status || '').toLowerCase()) {
+      case 'available': return 'pill--success';
+      case 'in-use': return 'pill--warning';
+      case 'archived': return 'pill--danger';
+      default: return 'pill--neutral';
+    }
+  }
+
   getFileIcon(type: string): string {
     const t = (type || '').toUpperCase();
     if (t.includes('IMAGE')) return 'photo';
@@ -415,7 +420,7 @@ export class ResourcesComponent implements OnInit, AfterViewInit {
     if (t.includes('PRESENTATION')) return 'presentation';
     if (t.includes('LINK')) return 'link';
     if (t.includes('DOCUMENT') || t.includes('PDF')) return 'file-description';
-    if (t.includes('ARCHIVE') || t.includes('ZIP')) return 'folder-zip';
+    if (t.includes('ARCHIVE') || t.includes('ZIP')) return 'file-zip';
     return 'file';
   }
 

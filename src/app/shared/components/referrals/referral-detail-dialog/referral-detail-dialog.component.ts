@@ -196,13 +196,13 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
       flex-shrink: 0;
     }
     .bg-light-primary {
-      background-color: rgba(45, 46, 50, 0.08) !important;
+      background-color: rgba(var(--brand-primary-rgb), 0.1) !important;
     }
 
     .close-btn { opacity: 0.7; &:hover { opacity: 1; } }
 
     .profile-banner {
-      background: linear-gradient(135deg, rgba(45,46,50,0.04), rgba(139,92,246,0.04));
+      background: linear-gradient(to right, rgba(var(--brand-primary-rgb),0.03), rgba(var(--brand-primary-rgb),0.08));
     }
 
     .avatar-lg {
@@ -257,7 +257,7 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
     .p-24 { padding: 24px; } .p-b-16 { padding-bottom: 16px; }
     .p-t-20 { padding-top: 20px; } .p-x-24 { padding-left: 24px; padding-right: 24px; }
     .p-y-16 { padding-top: 16px; padding-bottom: 16px; }
-    .text-primary { color: #2D2E32 !important; } .object-cover { object-fit: cover; }
+    .text-primary { color: var(--brand-primary) !important; } .object-cover { object-fit: cover; }
     .f-s-12 { font-size: 12px; } .f-s-18 { font-size: 18px; }
     .f-w-600 { font-weight: 600; } .f-w-700 { font-weight: 700; }
     .icon-13 { width: 13px; height: 13px; }

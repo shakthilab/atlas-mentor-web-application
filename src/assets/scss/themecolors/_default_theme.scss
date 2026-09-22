@@ -1,28 +1,28 @@
 $mat-primary: (
   100: white,
-  500: #2D2E32,
-  700: #2D2E32,
+  500: $primary,
+  700: $primary,
   contrast: (
-    100: #2D2E32,
+    100: $primary,
     500: white,
     700: white,
   ),
 );
 $mat-secondary: (
   100: white,
-  500: #64748B,
-  700: #64748B,
+  500: $accent,
+  700: $accent,
   contrast: (
-    100: #2D2E32,
+    100: $primary,
     500: white,
     700: white,
   ),
 );
 
 $mat-warn: (
-  100: FDEDE8,
-  500: #fa896b,
-  700: #f3704d,
+  100: $light-error,
+  500: $error,
+  700: darken($error, 8%),
   contrast: (
     100: white,
     500: white,
@@ -43,7 +43,10 @@ $bluetheme: mat.define-light-theme(
     ),
     typography:
       mat.define-typography-config(
-        $font-family: "Inter",
+        // unquote() so Sass emits an actual comma-separated CSS font stack
+        // here instead of one literal (nonexistent) quoted font name — see
+        // overrides/_typography.scss for the full explanation.
+        $font-family: unquote('"Helvetica Neue", Helvetica, Arial, sans-serif'),
         $subtitle-2: mat.define-typography-level(13px, 20px, 500),
         $subtitle-1: mat.define-typography-level(20px, 26px, 600),
         $headline-6: mat.define-typography-level(18px, 26px, 600),

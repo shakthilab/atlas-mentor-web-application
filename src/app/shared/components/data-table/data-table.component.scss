@@ -1,0 +1,686 @@
+@import './data-table-tokens';
+
+:host {
+  display: block;
+}
+
+.app-data-table {
+  width: 100%;
+  background: #ffffff;
+}
+
+// ---- Toolbar (filters + export) ----
+.app-data-table__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 12px 0;
+  position: relative;
+}
+
+.toolbar-export {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.toolbar-clear-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid $dt-header-border;
+  background: #ffffff;
+  color: $dt-text-muted;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    color: $dt-text-primary;
+    border-color: $dt-text-primary;
+  }
+}
+
+// ---- Header column-filter trigger ----
+.th-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: $dt-text-muted;
+  cursor: pointer;
+  vertical-align: middle;
+  border-radius: 4px;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    opacity: 1;
+    background-color: $dt-row-hover;
+  }
+
+  &--active {
+    opacity: 1;
+    color: var(--brand-primary, #14213d);
+  }
+}
+
+.export-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #ffffff;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &__icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+  }
+
+  &--excel {
+    background: #1f9d55;
+  }
+
+  &--pdf {
+    background: #f5821f;
+  }
+}
+
+// ---- Desktop table ----
+.app-data-table__scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.app-data-table__table {
+  width: 100%;
+  border-collapse: collapse;
+
+  thead th {
+    color: $dt-text-muted;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 0 $dt-cell-padding-x 10px $dt-cell-padding-x;
+    border-bottom: 1px solid $dt-header-border;
+    white-space: nowrap;
+
+    &.th-sortable {
+      cursor: pointer;
+      user-select: none;
+
+      &:hover {
+        color: $dt-text-primary;
+      }
+    }
+  }
+
+  .th-label {
+    vertical-align: middle;
+  }
+
+  .th-sort-icon {
+    vertical-align: middle;
+    margin-left: 3px;
+    opacity: 0.4;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+
+    &--active {
+      opacity: 1;
+    }
+
+    &--desc {
+      transform: rotate(180deg);
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid $dt-row-divider;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: $dt-row-hover;
+    }
+
+    &.clickable {
+      cursor: pointer;
+    }
+
+    &.row-selected {
+      background-color: $dt-row-hover;
+    }
+  }
+
+  td {
+    padding: $dt-cell-padding-y $dt-cell-padding-x;
+    font-size: 13px;
+    color: $dt-text-primary;
+  }
+}
+
+// ---- Selection checkbox column ----
+.cell-select {
+  width: 40px;
+  padding-right: 0 !important;
+}
+
+.checkbox {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1.5px solid $dt-header-border;
+  flex-shrink: 0;
+  cursor: pointer;
+  position: relative;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+
+  &--checked,
+  &--indeterminate {
+    background-color: $dt-text-primary;
+    border-color: $dt-text-primary;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      margin: auto;
+    }
+  }
+
+  &--checked::after {
+    width: 8px;
+    height: 4px;
+    top: -2px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(-45deg);
+  }
+
+  &--indeterminate::after {
+    width: 8px;
+    height: 2px;
+    background: #fff;
+  }
+}
+
+// ---- Cell renderers ----
+.cell-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.cell-two-line,
+.cell-avatar__text {
+  display: flex;
+  flex-direction: column;
+  max-width: 220px;
+
+  &__primary {
+    font-weight: 600;
+    color: $dt-text-primary;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__secondary {
+    color: $dt-text-muted;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.cell-avatar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__primary {
+    font-weight: 600;
+    color: $dt-text-primary;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__secondary {
+    color: $dt-text-muted;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.cell-star {
+  display: inline-flex;
+  color: #cbd2d9;
+
+  &--on {
+    color: #c99a3c; // $gold-500
+  }
+}
+
+.cell-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    background: #eef0f3;
+    color: #55606e;
+    font-size: 11.5px;
+    font-weight: 500;
+    border-radius: 999px;
+    white-space: nowrap;
+
+    &--more {
+      background: #e4e7ec;
+      color: #475467;
+    }
+  }
+}
+
+.cell-date {
+  font-size: 13px;
+  color: $dt-text-primary;
+
+  &--muted {
+    color: $dt-text-muted;
+    font-style: italic;
+  }
+}
+
+.cell-mono {
+  display: block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: $dt-text-primary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell-actions {
+  display: inline-flex;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+tbody tr:hover .cell-actions,
+tbody tr:focus-within .cell-actions {
+  opacity: 1;
+}
+
+.state-clear-filters {
+  border: none;
+  background: transparent;
+  color: var(--brand-primary, #14213d);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+// ---- Header filter popover (rendered into the CDK overlay, outside this
+// component's view — must be styled globally, matching the ::ng-deep pattern
+// already used elsewhere in the app for mat-menu panels, e.g. leads/referrals/
+// companies' status and branch/type filter menus). ----
+::ng-deep .dt-filter-panel-menu {
+  min-width: 220px !important;
+  border-radius: 10px !important;
+  border: 1px solid $dt-header-border !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.06) !important;
+
+  .mat-mdc-menu-content {
+    padding: 0 !important;
+  }
+}
+
+::ng-deep .dt-filter-panel {
+  padding: 12px;
+  min-width: 220px;
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: $dt-text-muted;
+    margin-bottom: 6px;
+  }
+
+  input[type='text'],
+  input[type='number'],
+  input[type='date'] {
+    width: 100%;
+    border: 1px solid $dt-header-border;
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 13px;
+    color: $dt-text-primary;
+    background: #ffffff;
+    outline: none;
+    box-sizing: border-box;
+
+    &:focus {
+      border-color: var(--brand-primary, #14213d);
+    }
+  }
+
+  &__field--range .dt-filter-panel__range-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    input {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+  }
+
+  &__range-sep {
+    color: $dt-text-muted;
+    flex-shrink: 0;
+  }
+
+  &__options {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  &__option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    padding: 7px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: $dt-text-primary;
+    cursor: pointer;
+
+    &:hover {
+      background-color: $dt-row-hover;
+    }
+
+    &--active {
+      background-color: $dt-row-hover;
+      font-weight: 600;
+      color: var(--brand-primary, #14213d);
+    }
+  }
+
+  &__checkbox {
+    display: block;
+    font-size: 13px;
+    padding: 2px 0;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid $dt-row-divider;
+  }
+
+  &__clear {
+    border: none;
+    background: transparent;
+    color: $dt-text-muted;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 6px;
+
+    &:hover {
+      color: #c1432b; // $error
+    }
+  }
+}
+
+// ---- Inline "no rows match the current filter" state (keeps the header,
+// and any open filter popover, mounted — unlike the fully-empty state below,
+// which only applies when there is no underlying data at all) ----
+.app-data-table__no-match-cell {
+  padding: 32px 16px !important;
+  text-align: center;
+}
+
+.app-data-table__no-match {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: $dt-text-muted;
+  font-size: 13px;
+
+  &--mobile {
+    padding: 32px 16px;
+  }
+}
+
+// ---- States ----
+.app-data-table__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  color: $dt-text-muted;
+  font-size: 13px;
+
+  &--error {
+    color: #c1432b; // $error
+  }
+}
+
+.spin {
+  animation: dt-spin 0.9s linear infinite;
+}
+
+@keyframes dt-spin {
+  to { transform: rotate(360deg); }
+}
+
+// ---- Mobile stacked cards ----
+.app-data-table__mobile {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .app-data-table__scroll {
+    display: none;
+  }
+
+  .app-data-table__mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px;
+  }
+
+  .mobile-card {
+    border: 1px solid $dt-row-divider;
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #ffffff;
+
+    &.clickable {
+      cursor: pointer;
+    }
+
+    &__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    &__actions {
+      flex-shrink: 0;
+    }
+
+    &__field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid $dt-row-divider;
+    }
+
+    &__label {
+      color: $dt-text-muted;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+  }
+}
+
+:host-context(.dark-theme) {
+  .app-data-table,
+  .mobile-card {
+    background: var(--dark-cardbg, #1e2530);
+  }
+
+  .app-data-table__table thead th {
+    background: var(--dark-sidebarbg, #232a35);
+    color: #94a3b8;
+  }
+
+  .app-data-table__table tbody tr:hover {
+    background-color: var(--dark-hoverbgcolor, #232a35);
+  }
+
+  .app-data-table__table td,
+  .cell-two-line__primary,
+  .cell-avatar__primary,
+  .cell-date {
+    color: #f1f5f9;
+  }
+
+  .mobile-card {
+    border-color: var(--dark-formborderColor, #334155);
+  }
+
+  .toolbar-clear-filters {
+    background: var(--dark-sidebarbg, #232a35);
+    border-color: var(--dark-formborderColor, #334155);
+    color: #94a3b8;
+
+    &:hover {
+      color: #f1f5f9;
+      border-color: #94a3b8;
+    }
+  }
+
+  .th-filter-btn {
+    color: #94a3b8;
+
+    &:hover {
+      background-color: var(--dark-hoverbgcolor, #232a35);
+    }
+  }
+
+  .state-clear-filters {
+    color: var(--brand-primary, #a5a2ff);
+  }
+
+  ::ng-deep .dt-filter-panel-menu {
+    background-color: var(--dark-sidebarbg, #1e293b) !important;
+    border-color: var(--dark-formborderColor, #334155) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3) !important;
+  }
+
+  ::ng-deep .dt-filter-panel {
+    label {
+      color: #94a3b8;
+    }
+
+    input[type='text'],
+    input[type='number'],
+    input[type='date'] {
+      background: var(--dark-sidebarbg, #232a35);
+      border-color: var(--dark-formborderColor, #334155);
+      color: #f1f5f9;
+    }
+
+    &__range-sep {
+      color: #94a3b8;
+    }
+
+    &__option {
+      color: #f1f5f9;
+
+      &:hover {
+        background-color: var(--dark-hoverbgcolor, #232a35);
+      }
+
+      &--active {
+        background-color: var(--dark-hoverbgcolor, #232a35);
+      }
+    }
+
+    &__actions {
+      border-top-color: var(--dark-formborderColor, #334155);
+    }
+
+    &__clear {
+      color: #94a3b8;
+    }
+  }
+}

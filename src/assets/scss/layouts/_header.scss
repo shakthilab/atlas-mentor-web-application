@@ -1,3 +1,13 @@
+// Angular wraps <mat-toolbar class="topbar"> in an <app-header> host element.
+// That host has no height of its own beyond its child, so it left no room for
+// the child's `position: sticky` to stick within once scrolled past - the
+// header just scrolled away with the page. `display: contents` removes the
+// host from the box tree so the toolbar's containing block becomes the
+// actual scroll container (mat-sidenav-content), restoring sticky behavior.
+app-header {
+  display: contents;
+}
+
 html .topbar {
   background-color: $toolbar;
   position: sticky;
@@ -34,6 +44,7 @@ button[mat-icon-button],
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+  border-radius: var(--radius-sm) !important;
 
   i-tabler {
     display: flex !important;
@@ -386,13 +397,13 @@ button[mat-icon-button],
 .search-bar-container {
   display: flex;
   align-items: center;
-  background-color: #ffffff;
-  border-radius: 8px;
+  background-color: var(--bg);
+  border-radius: var(--radius-sm);
   padding: 0 14px;
   height: 42px;
   width: 100%;
   max-width: 380px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   transition: all 0.2s ease-in-out;
 
   @media (max-width: 1024px) {
@@ -405,9 +416,9 @@ button[mat-icon-button],
   }
 
   &:focus-within {
-    border-color: #000000;
+    border-color: $primary;
     background-color: #ffffff;
-    box-shadow: 0 0 0 1px #000000;
+    box-shadow: 0 0 0 1px $primary;
 
     .dark-theme & {
       border-color: #ffffff;

@@ -1,7 +1,4 @@
 /* You can add global styles to this file, and also import other style files */
-@import "primeng/resources/themes/lara-light-blue/theme.css";
-@import "primeng/resources/primeng.min.css";
-@import "primeicons/primeicons.css";
 
 /* Global Custom Select Dropdown Panel */
 .custom-select-panel,
@@ -328,61 +325,6 @@ app-task-accountability-shell {
   }
 }
 
-.status-badge {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-
-  &.status-verified {
-    color: #15803d;
-    background-color: #dcfce7;
-  }
-
-  &.status-completed {
-    color: #16a34a;
-    background-color: #f0fdf4;
-  }
-
-  &.status-review {
-    color: #7c3aed;
-    background-color: #f5f3ff;
-  }
-
-  &.status-approved {
-    color: #0891b2;
-    background-color: #ecfeff;
-  }
-
-  &.status-closed {
-    color: #475569;
-    background-color: #f1f5f9;
-  }
-
-  &.status-feedback {
-    color: #c2410c;
-    background-color: #fff7ed;
-  }
-
-  &.status-in-progress {
-    color: #0284c7;
-    background-color: #f0f9ff;
-  }
-
-  &.status-todo {
-    color: #475569;
-    background-color: #f8fafc;
-  }
-
-  &.status-overdue {
-    color: #dc2626;
-    background-color: #fef2f2;
-  }
-}
-
 /* Priority Indicator Dots */
 .priority-dot {
   width: 8px;
@@ -529,7 +471,6 @@ app-task-accountability-shell {
   .mat-paginator,
   .table-pagination,
   .pagination-container,
-  .p-paginator,
   .card-footer,
   .shared-web-footer {
     margin-bottom: 12px !important;
@@ -582,8 +523,8 @@ app-task-accountability-shell {
 .premium-loading-spinner {
   width: 50px;
   height: 50px;
-  border: 4px solid rgba(45, 46, 50, 0.1);
-  border-left-color: #2D2E32;
+  border: 4px solid rgba(var(--brand-primary-rgb), 0.1);
+  border-left-color: var(--brand-primary);
   border-radius: 50%;
   animation: spinner-rotate 0.8s linear infinite;
 }
@@ -591,7 +532,7 @@ app-task-accountability-shell {
 .loader-text {
   font-size: 14px;
   font-weight: 600;
-  color: #2D2E32;
+  color: var(--brand-primary);
   letter-spacing: 0.5px;
   animation: pulse-opacity 1.5s infinite ease-in-out;
 }

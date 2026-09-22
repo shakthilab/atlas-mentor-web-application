@@ -53,11 +53,11 @@
 
     &.active-filter {
       background-color: #F1F5F9;
-      border-color: #2D2E32;
-      color: #2D2E32;
+      border-color: var(--brand-primary);
+      color: var(--brand-primary);
 
       .tool-icon {
-        color: #2D2E32;
+        color: var(--brand-primary);
       }
     }
 
@@ -117,7 +117,7 @@
   }
 
   .add-task-btn {
-    background-color: #2D2E32 !important;
+    background-color: var(--brand-primary) !important;
     color: #ffffff !important;
     border-radius: 8px !important;
     font-weight: 600 !important;
@@ -125,7 +125,7 @@
     line-height: 32px !important;
     padding: 0 12px !important;
     font-size: 12px !important;
-    box-shadow: 0 2px 4px rgba(45, 46, 50, 0.15);
+    box-shadow: 0 2px 4px rgba(var(--brand-primary-rgb), 0.15);
 
     &:hover {
       background-color: #1d1e21 !important;
@@ -138,7 +138,7 @@
     gap: 4px;
     background: transparent;
     border: none;
-    color: #2D2E32;
+    color: var(--brand-primary);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -183,8 +183,8 @@
     transition: border-color 0.2s;
 
     &:focus {
-      border-color: #2D2E32;
-      box-shadow: 0 0 0 2px rgba(45, 46, 50, 0.1);
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 2px rgba(var(--brand-primary-rgb), 0.1);
     }
   }
 
@@ -209,7 +209,7 @@
   }
 
   .btn-primary {
-    background-color: #2D2E32;
+    background-color: var(--brand-primary);
     color: #ffffff;
     border: none;
     padding: 8px 16px;
@@ -254,13 +254,13 @@
   font-size: 13px;
 
   th {
-    background-color: #F1F5F9;
+    background-color: #f7f8fa;
     color: #64748b;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.5px;
     padding: 10px 20px;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid #eef0f3;
     text-transform: uppercase;
     position: sticky;
     top: 0;
@@ -271,7 +271,7 @@
     padding: 8px 20px;
     height: 56px;
     box-sizing: border-box;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid #eef0f3;
     color: #334155;
     vertical-align: middle;
   }
@@ -298,7 +298,7 @@
     transition: background-color 0.15s ease;
 
     &:hover {
-      background-color: #F1F5F9;
+      background-color: #f8f9fc;
     }
 
     &.active-row {
@@ -460,8 +460,8 @@
   gap: 4px;
   font-size: 10px;
   font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 

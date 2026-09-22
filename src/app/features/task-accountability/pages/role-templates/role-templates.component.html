@@ -189,15 +189,17 @@
             </div>
             <div class="param-group">
               <label>{{ 'taskAccountability.templates.targetEmployeeRole' | translate }}</label>
-              <p-dropdown [options]="roleOptions" [(ngModel)]="editingTemplate.role" optionLabel="label"
-                optionValue="value" [placeholder]="'taskAccountability.createTask.selectRole' | translate" styleClass="prime-dropdown-custom">
-              </p-dropdown>
+              <mat-select [(ngModel)]="editingTemplate.role" [placeholder]="'taskAccountability.createTask.selectRole' | translate"
+                class="form-select" panelClass="custom-select-panel">
+                <mat-option *ngFor="let opt of roleOptions" [value]="opt.value">{{ opt.label }}</mat-option>
+              </mat-select>
             </div>
             <div class="param-group">
               <label>{{ 'taskAccountability.templates.branch' | translate }}</label>
-              <p-dropdown [options]="branchOptions" [(ngModel)]="editingTemplate.branch" optionLabel="label"
-                optionValue="value" [placeholder]="'taskAccountability.templates.selectBranch' | translate" styleClass="prime-dropdown-custom">
-              </p-dropdown>
+              <mat-select [(ngModel)]="editingTemplate.branch" [placeholder]="'taskAccountability.templates.selectBranch' | translate"
+                class="form-select" panelClass="custom-select-panel">
+                <mat-option *ngFor="let opt of branchOptions" [value]="opt.value">{{ opt.label }}</mat-option>
+              </mat-select>
             </div>
 
             <div class="params-summary">

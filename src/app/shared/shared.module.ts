@@ -25,6 +25,9 @@ import { ResourcesComponent } from './components/resources/resources.component';
 import { HierarchyComponent } from './components/hierarchy/hierarchy.component';
 import { HierarchyAssignDialogComponent } from './components/hierarchy/hierarchy-assign-dialog/hierarchy-assign-dialog.component';
 import { TasksV2Component } from './components/tasks-v2/tasks-v2.component';
+import { DataTableComponent } from './components/data-table/data-table.component';
+import { TableCellDefDirective } from './components/data-table/table-cell-def.directive';
+import { TableRowActionsDirective } from './components/data-table/table-row-actions.directive';
 import { VoiceNotePlayerComponent } from './components/voice-note-player/voice-note-player.component';
 import { OfficeCamerasComponent } from './components/office-cameras/office-cameras.component';
 
@@ -63,6 +66,9 @@ import { OfficeCamerasComponent } from './components/office-cameras/office-camer
       echarts: () => import('echarts')
     }),
     TasksV2Component,
+    DataTableComponent,
+    TableCellDefDirective,
+    TableRowActionsDirective,
   ],
   exports: [
     CommonModule,
@@ -94,6 +100,9 @@ import { OfficeCamerasComponent } from './components/office-cameras/office-camer
     TasksV2Component,
     VoiceNotePlayerComponent,
     OfficeCamerasComponent,
+    DataTableComponent,
+    TableCellDefDirective,
+    TableRowActionsDirective,
   ],
 })
 export class SharedModule {}

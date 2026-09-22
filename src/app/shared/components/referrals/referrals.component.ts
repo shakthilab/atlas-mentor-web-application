@@ -7,11 +7,20 @@ import { ReferralService } from '../../../core/services/referral.service';
 import { MasterDataService } from '../../../core/services/master-data.service';
 import { AddReferralDialogComponent } from './add-referral-dialog/add-referral-dialog.component';
 import { ReferralDetailDialogComponent } from './referral-detail-dialog/referral-detail-dialog.component';
+import { TableColumn, TableFilterChangeEvent, TableFilterOption } from '../data-table/data-table.models';
+import { createSearchPredicate, encodeSearch } from '../data-table/table-filter.util';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-referrals',
   template: `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Organization</div>
+        <h1 class="page-title">Referrals Directory</h1>
+        <p class="page-sub">Manage partners, influencers, and track conversion metrics.</p>
+      </div>
+    </div>
     <div class="table-container">
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
@@ -24,27 +33,6 @@ import { TranslateService } from '@ngx-translate/core';
               <i-tabler name="search" class="icon-16 search-icon"></i-tabler>
               <input (keyup)="applySearchFilter($event)" [placeholder]="'referrals.searchPlaceholder' | translate" class="search-input" />
             </div>
-
-            <!-- Inline Filters (Desktop) -->
-            <div class="branch-filter-inline desktop-only">
-              <button class="filter-trigger-btn d-flex align-items-center" [class.filter-active]="selectedBranchId !== null" [matMenuTriggerFor]="branchFilterMenu">
-                <i-tabler name="filter" class="icon-16 m-r-6"></i-tabler>
-                <span class="f-s-13">{{ selectedBranchId !== null ? getSelectedBranchName() : ('taskAccountability.templates.branch' | translate) }}</span>
-                <i-tabler name="chevron-down" class="icon-14 m-l-4"></i-tabler>
-              </button>
-            </div>
-
-            <div class="type-filter-inline desktop-only">
-              <button class="filter-trigger-btn d-flex align-items-center" [class.filter-active]="selectedType !== null" [matMenuTriggerFor]="typeFilterMenu">
-                <i-tabler name="filter" class="icon-16 m-r-6"></i-tabler>
-                <span class="f-s-13">{{ selectedType !== null ? formatType(selectedType) : ('adminDashboard.type' | translate) }}</span>
-                <i-tabler name="chevron-down" class="icon-14 m-l-4"></i-tabler>
-              </button>
-            </div>
-
-            <button *ngIf="selectedBranchId !== null || selectedType !== null" mat-icon-button class="clear-filter-icon-btn desktop-only" [matTooltip]="'referrals.clearFilters' | translate" (click)="clearFilters()">
-              <i-tabler name="x" class="icon-16"></i-tabler>
-            </button>
 
             <div class="view-mode-toggle d-flex align-items-center">
               <button (click)="viewMode = 'table'" class="toggle-btn" [class.active]="viewMode === 'table'" style="border: none; border-radius: 6px;">
@@ -62,38 +50,6 @@ import { TranslateService } from '@ngx-translate/core';
           </div>
         </mat-card-header>
 
-        <!-- Mobile Filter Strip -->
-        <div class="mobile-filter-strip d-flex align-items-center gap-12 p-x-16 p-y-10 mobile-only w-100 overflow-auto">
-          <button class="filter-trigger-btn d-flex align-items-center flex-shrink-0" [class.filter-active]="selectedBranchId !== null" [matMenuTriggerFor]="branchFilterMenu">
-            <i-tabler name="filter" class="icon-16 m-r-6"></i-tabler>
-            <span class="f-s-13">{{ selectedBranchId !== null ? getSelectedBranchName() : ('taskAccountability.templates.branch' | translate) }}</span>
-            <i-tabler name="chevron-down" class="icon-14 m-l-4"></i-tabler>
-          </button>
-
-          <button class="filter-trigger-btn d-flex align-items-center flex-shrink-0" [class.filter-active]="selectedType !== null" [matMenuTriggerFor]="typeFilterMenu">
-            <i-tabler name="filter" class="icon-16 m-r-6"></i-tabler>
-            <span class="f-s-13">{{ selectedType !== null ? formatType(selectedType) : ('adminDashboard.type' | translate) }}</span>
-            <i-tabler name="chevron-down" class="icon-14 m-l-4"></i-tabler>
-          </button>
-
-          <button *ngIf="selectedBranchId !== null || selectedType !== null" mat-icon-button class="clear-filter-icon-btn flex-shrink-0" (click)="clearFilters()">
-            <i-tabler name="x" class="icon-16"></i-tabler>
-          </button>
-        </div>
-
-        <!-- Menus -->
-        <mat-menu #branchFilterMenu="matMenu" class="branch-filter-menu cardWithShadow">
-          <button mat-menu-item (click)="setBranchFilter(null)" [class.menu-item-active]="selectedBranchId === null">{{ 'companies.allBranches' | translate }}</button>
-          <mat-divider></mat-divider>
-          <button mat-menu-item *ngFor="let branch of branches" (click)="setBranchFilter(branch.id)" [class.menu-item-active]="selectedBranchId === branch.id">{{ branch.name }}</button>
-        </mat-menu>
-
-        <mat-menu #typeFilterMenu="matMenu" class="branch-filter-menu cardWithShadow">
-          <button mat-menu-item (click)="setTypeFilter(null)" [class.menu-item-active]="selectedType === null">{{ 'referrals.allTypes' | translate }}</button>
-          <mat-divider></mat-divider>
-          <button mat-menu-item *ngFor="let type of referralTypes" (click)="setTypeFilter(type)" [class.menu-item-active]="selectedType === type">{{ formatType(type) }}</button>
-        </mat-menu>
-
         <mat-card-content class="p-0">
           <div *ngIf="isLoading" class="d-flex align-items-center justify-content-center p-y-40">
             <mat-spinner diameter="40"></mat-spinner>
@@ -101,99 +57,55 @@ import { TranslateService } from '@ngx-translate/core';
 
           <ng-container *ngIf="!isLoading">
             <!-- Table View -->
-            <div *ngIf="viewMode === 'table'" class="table-responsive view-container">
-              <table mat-table [dataSource]="dataSource" class="w-100">
+            <div *ngIf="viewMode === 'table'" class="view-container">
+              <app-data-table
+                [columns]="tableColumns"
+                [rows]="dataSource.filteredData"
+                trackByKey="id"
+                [clickableRows]="true"
+                emptyMessage="Try adjusting your filters or add a new referral."
+                exportFileName="referrals"
+                [filterOptions]="filterOptionsMap"
+                (filterChange)="onTableFilterChange($event)"
+                (rowClick)="viewDetails($event)"
+              >
+                <ng-template appCellDef="referralName" let-element="row">
+                  <div class="d-flex align-items-center">
+                    <img [src]="getAvatar(element)" class="rounded-circle m-r-12 object-cover avatar-animated" width="40" height="40" />
+                    <span class="f-w-600 d-block text-dark f-s-14">{{ element.referralName }}</span>
+                  </div>
+                </ng-template>
 
-                <ng-container matColumnDef="referralName">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'referrals.colReferralName' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <div class="d-flex align-items-center">
-                      <img [src]="getAvatar(element)" class="rounded-circle m-r-12 object-cover avatar-animated" width="40" height="40" />
-                      <span class="f-w-600 d-block text-dark f-s-14">{{ element.referralName }}</span>
-                    </div>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="type">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'adminDashboard.type' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="d-block f-w-500 text-dark f-s-13">{{ formatType(element.referralType) }}</span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="branch">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'taskAccountability.templates.branch' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="d-block f-w-500 text-dark f-s-13">{{ element.branchName || '—' }}</span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="status">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'taskAccountability.taskTable.colStatus' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="status-badge" [ngClass]="(element.status || '').toLowerCase()">
-                      {{ ((element.status || '').toUpperCase() === 'ACTIVE' ? 'common.active' : 'common.inactive') | translate }}
-                    </span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="leads">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'nav.leads' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="d-block f-w-500 text-dark f-s-13">{{ element.userCounts?.leadsCount || 0 }}</span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="registered">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'referrals.colRegistered' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="d-block f-w-500 text-dark f-s-13">{{ element.userCounts?.registeredCount || 0 }}</span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="actions">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14 text-center">{{ 'common.actions' | translate }}</th>
-                  <td mat-cell *matCellDef="let element" class="text-center">
-                    <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted" (click)="$event.stopPropagation()">
-                      <i-tabler name="dots" class="icon-18"></i-tabler>
+                <ng-template appRowActions let-element="row">
+                  <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted">
+                    <i-tabler name="dots" class="icon-18"></i-tabler>
+                  </button>
+                  <mat-menu #menu="matMenu" class="cardWithShadow">
+                    <button mat-menu-item (click)="viewDetails(element)">
+                      <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
+                      <span>{{ 'leads.viewDetails' | translate }}</span>
                     </button>
-                    <mat-menu #menu="matMenu" class="cardWithShadow">
-                      <button mat-menu-item (click)="viewDetails(element)">
-                        <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
-                        <span>{{ 'leads.viewDetails' | translate }}</span>
-                      </button>
-                      <button mat-menu-item (click)="editReferral(element)">
-                        <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
-                        <span>{{ 'referrals.editReferral' | translate }}</span>
-                      </button>
-                      <mat-divider></mat-divider>
-                      <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() === 'ACTIVE'" class="text-danger" (click)="toggleStatus(element)">
-                        <i-tabler name="ban" class="icon-16 m-r-8 text-danger"></i-tabler>
-                        <span>{{ 'common.deactivate' | translate }}</span>
-                      </button>
-                      <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() !== 'ACTIVE'" (click)="toggleStatus(element)">
-                        <i-tabler name="check" class="icon-16 m-r-8 text-success"></i-tabler>
-                        <span>{{ 'common.activate' | translate }}</span>
-                      </button>
-                      <mat-divider></mat-divider>
-                      <button mat-menu-item class="text-danger" (click)="deleteReferral(element)">
-                        <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
-                        <span>{{ 'common.delete' | translate }}</span>
-                      </button>
-                    </mat-menu>
-                  </td>
-                </ng-container>
-
-                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="element-row cursor-pointer" (click)="viewDetails(row)"></tr>
-              </table>
-
-              <!-- Empty state -->
-              <div *ngIf="referrals.length === 0" class="empty-state d-flex flex-column align-items-center justify-content-center p-y-48">
-                <i-tabler name="user-off" class="icon-48 text-muted m-b-12"></i-tabler>
-                <h6 class="mat-subtitle-1 text-muted m-b-4">{{ 'referrals.noReferralsFound' | translate }}</h6>
-                <p class="f-s-13 text-muted">{{ 'referrals.adjustFilters' | translate }}</p>
-              </div>
+                    <button mat-menu-item (click)="editReferral(element)">
+                      <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
+                      <span>{{ 'referrals.editReferral' | translate }}</span>
+                    </button>
+                    <mat-divider></mat-divider>
+                    <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() === 'ACTIVE'" class="text-danger" (click)="toggleStatus(element)">
+                      <i-tabler name="ban" class="icon-16 m-r-8 text-danger"></i-tabler>
+                      <span>{{ 'common.deactivate' | translate }}</span>
+                    </button>
+                    <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() !== 'ACTIVE'" (click)="toggleStatus(element)">
+                      <i-tabler name="check" class="icon-16 m-r-8 text-success"></i-tabler>
+                      <span>{{ 'common.activate' | translate }}</span>
+                    </button>
+                    <mat-divider></mat-divider>
+                    <button mat-menu-item class="text-danger" (click)="deleteReferral(element)">
+                      <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
+                      <span>{{ 'common.delete' | translate }}</span>
+                    </button>
+                  </mat-menu>
+                </ng-template>
+              </app-data-table>
             </div>
 
             <!-- Card View -->
@@ -278,28 +190,18 @@ import { TranslateService } from '@ngx-translate/core';
     .table-container { padding: 24px; @media (max-width: 768px) { padding: 12px 8px; } }
     mat-card-header { @media (max-width: 576px) { flex-direction: column !important; align-items: flex-start !important; gap: 16px; } }
     .header-actions { @media (max-width: 576px) { gap: 8px !important; } button.desktop-add-btn { white-space: nowrap; flex-shrink: 0; @media (max-width: 576px) { display: none !important; } } }
-    .desktop-only { display: block; @media (max-width: 576px) { display: none !important; } }
-    .mobile-only { display: none !important; @media (max-width: 576px) { display: flex !important; } }
-    .table-responsive { width: 100%; overflow-x: auto; }
-    table { min-width: 1050px; }
-    .element-row { transition: background-color 0.2s ease; &:hover { background-color: #f8fafc; } }
-
     .view-container { animation: fadeIn 0.4s ease-in-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; @media (max-width: 576px) { grid-template-columns: 1fr; padding: 16px !important; } }
     .referral-card { transition: transform 0.2s ease, box-shadow 0.2s ease; &:hover { transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important; } }
     
-    .view-mode-toggle { background-color: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; overflow: hidden; .toggle-btn { width: 42px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; color: #64748b; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease; &.active { background-color: #2D2E32; color: #ffffff; } &:hover:not(.active) { background-color: #f1f5f9; } } }
+    .view-mode-toggle { background-color: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; overflow: hidden; .toggle-btn { width: 42px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; color: #64748b; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease; &.active { background-color: var(--brand-primary); color: #ffffff; } &:hover:not(.active) { background-color: #f1f5f9; } } }
 
-    .search-box { position: relative; display: flex; align-items: center; background-color: #f1f5f9; border-radius: 8px; padding: 0 12px; border: 1px solid #e2e8f0; height: 38px; transition: all 0.2s ease-in-out; &:focus-within { background-color: #ffffff; border-color: #2D2E32; box-shadow: 0 0 0 3px rgba(45,46,50, 0.1); } .search-icon { color: #64748b; margin-right: 8px; flex-shrink: 0; } .search-input { border: none; background: transparent; outline: none; width: 100%; font-size: 13px; color: #1e293b; &::placeholder { color: #94a3b8; } } }
+    .search-box { position: relative; display: flex; align-items: center; background-color: #f1f5f9; border-radius: 8px; padding: 0 12px; border: 1px solid #e2e8f0; height: 38px; transition: all 0.2s ease-in-out; &:focus-within { background-color: #ffffff; border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.1); } .search-icon { color: #64748b; margin-right: 8px; flex-shrink: 0; } .search-input { border: none; background: transparent; outline: none; width: 100%; font-size: 13px; color: #1e293b; &::placeholder { color: #94a3b8; } } }
     
-    .filter-trigger-btn { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 12px; color: #475569; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap; &:hover { background: #f8fafc; } &.filter-active { background: rgba(45,46,50,0.1); border-color: #2D2E32; color: #2D2E32; } }
-    .mobile-filter-strip { background: #f8fafc; border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; }
-    .menu-item-active { color: #2D2E32 !important; font-weight: 600; background: rgba(45,46,50,0.05); }
-    .clear-filter-icon-btn { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; color: #94a3b8; &:hover { color: #fa896b; background: rgba(250, 137, 107, 0.1); } }
 
     .avatar-animated { transition: transform 0.3s ease; }
-    .element-row:hover .avatar-animated, .referral-card:hover .avatar-animated { transform: scale(1.1) rotate(5deg); animation: gentle-bounce 1s infinite alternate ease-in-out; }
+    .referral-card:hover .avatar-animated { transform: scale(1.1) rotate(5deg); animation: gentle-bounce 1s infinite alternate ease-in-out; }
     @keyframes gentle-bounce { 0% { transform: scale(1.1) rotate(3deg) translateY(0); } 100% { transform: scale(1.1) rotate(7deg) translateY(-3px); } }
 
     .status-badge {
@@ -317,11 +219,8 @@ import { TranslateService } from '@ngx-translate/core';
     }
 
     :host-context(.dark-theme) {
-      .element-row:hover { background-color: var(--dark-hoverbgcolor); }
       .search-box { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .search-input { color: #f8fafc; } }
-      .filter-trigger-btn { background: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); color: #94a3b8; &:hover { background: var(--dark-hoverbgcolor); } &.filter-active { background: rgba(45,46,50,0.2); border-color: #2D2E32; color: #a5a1ff; } }
-      .mobile-filter-strip { background: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); }
-      .view-mode-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .toggle-btn { color: #94a3b8; &.active { background-color: #2D2E32; color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } } }
+      .view-mode-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .toggle-btn { color: #94a3b8; &.active { background-color: var(--brand-primary); color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } } }
       .status-badge {
         &.active { background-color: rgba(19, 222, 185, 0.2); color: #80f1d4; }
         &.inactive { background-color: rgba(250, 137, 107, 0.2); color: #ffab91; }
@@ -331,16 +230,39 @@ import { TranslateService } from '@ngx-translate/core';
 })
 export class ReferralsComponent implements OnInit, AfterViewInit {
   viewMode: 'table' | 'card' = 'table';
-  displayedColumns: string[] = ['referralName', 'type', 'branch', 'status', 'leads', 'registered', 'actions'];
+
+  tableColumns: TableColumn<any>[] = [
+    { key: 'referralName', header: 'Referral Name', type: 'custom' },
+    {
+      key: 'type', header: 'Type', type: 'text', valueFn: r => this.formatType(r.referralType), maxWidth: '140px',
+      filter: { type: 'select', serverKey: 'referralType', getValue: r => r.referralType },
+    },
+    {
+      key: 'branch', header: 'Branch', type: 'text', valueFn: r => r.branchName || '—', maxWidth: '140px',
+      filter: { type: 'select', serverKey: 'branchId', getValue: r => (r.branchId != null ? String(r.branchId) : '') },
+    },
+    {
+      key: 'status', header: 'Status', type: 'pill',
+      valueFn: r => this.titleCase(r.status),
+      classFn: r => this.statusPillClass(r.status),
+      filter: { type: 'select', options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }], getValue: r => (r.status || 'ACTIVE').toUpperCase() },
+    },
+    { key: 'leads', header: 'Leads', type: 'text', valueFn: r => String(r.userCounts?.leadsCount || 0), align: 'right', maxWidth: '70px' },
+    { key: 'registered', header: 'Registered', type: 'text', valueFn: r => String(r.userCounts?.registeredCount || 0), align: 'right', maxWidth: '90px' },
+    { key: 'actions', header: 'Actions', type: 'actions', align: 'right' },
+  ];
+
+  private searchText = '';
+
   dataSource = new MatTableDataSource<any>([]);
 
   referrals: any[] = [];
   branches: any[] = [];
   referralTypes: string[] = [];
-  
+
   selectedBranchId: number | null = null;
   selectedType: string | null = null;
-  
+
   totalElements = 0;
   pageSize = 10;
   currentPage = 0;
@@ -354,7 +276,9 @@ export class ReferralsComponent implements OnInit, AfterViewInit {
     private masterDataService: MasterDataService,
     private dialog: MatDialog,
     private translate: TranslateService
-  ) {}
+  ) {
+    this.dataSource.filterPredicate = createSearchPredicate();
+  }
 
   ngOnInit(): void {
     this.loadMasterData();
@@ -421,35 +345,59 @@ export class ReferralsComponent implements OnInit, AfterViewInit {
     this.loadReferrals();
   }
 
-  setBranchFilter(branchId: number | null): void {
-    this.selectedBranchId = branchId;
-    this.onFilterChange();
+  /** Async-loaded option lists for the 'type'/'branch' header filters — see tableColumns. */
+  get filterOptionsMap(): Record<string, TableFilterOption[]> {
+    return {
+      type: this.referralTypes.map(t => ({ value: t, label: this.formatType(t) })),
+      branch: this.branches.map(b => ({ value: String(b.id), label: b.name })),
+    };
   }
 
-  setTypeFilter(type: string | null): void {
-    this.selectedType = type;
-    this.onFilterChange();
-  }
-
-  clearFilters(): void {
-    this.selectedBranchId = null;
-    this.selectedType = null;
-    this.onFilterChange();
-  }
-
-  getSelectedBranchName(): string {
-    const branch = this.branches.find(b => b.id === this.selectedBranchId);
-    return branch ? branch.name : this.translate.instant('taskAccountability.templates.branch');
+  /**
+   * The table filters every column client-side on its own. 'type' and 'branch'
+   * additionally carry a serverKey (see tableColumns), so when either changes
+   * we also refetch from the API with the same params the old bespoke branch/
+   * type filter menus used — same getReferrals(page, size, type, branchId) call,
+   * just driven by the column header now instead of a separate toolbar menu.
+   */
+  onTableFilterChange(event: TableFilterChangeEvent): void {
+    if (event.cleared) {
+      this.selectedType = null;
+      this.selectedBranchId = null;
+      this.onFilterChange();
+      return;
+    }
+    if (event.serverKey === 'referralType') {
+      this.selectedType = event.filters['type'] ?? null;
+      this.onFilterChange();
+    } else if (event.serverKey === 'branchId') {
+      const branchValue = event.filters['branch'];
+      this.selectedBranchId = branchValue ? Number(branchValue) : null;
+      this.onFilterChange();
+    }
   }
 
   applySearchFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.searchText = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = encodeSearch(this.searchText);
   }
 
   formatType(type: string): string {
     if (!type) return '—';
     return type.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  titleCase(value?: string | null): string {
+    if (!value) return '';
+    return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+  }
+
+  statusPillClass(status?: string | null): string {
+    switch ((status || '').toLowerCase()) {
+      case 'active': return 'pill--success';
+      case 'inactive': return 'pill--danger';
+      default: return 'pill--neutral';
+    }
   }
 
   addReferral(): void {

@@ -3,6 +3,7 @@ import { TaskAccountabilityService } from '../../services/task-accountability.se
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
 import { BranchNode, RoleNode, EmployeeNode, DayNode } from '../../interfaces/accountability.interface';
+import { TableColumn } from '../../../../shared/components/data-table/data-table.models';
 
 interface PendingReviewItem {
   id: string;
@@ -34,6 +35,15 @@ export class ReportsComponent implements OnInit {
   dailyRate = 91;
   weeklyRate = 94;
   monthlyRate = 88;
+
+  pendingReviewsColumns: TableColumn<PendingReviewItem>[] = [
+    { key: 'employeeName', header: 'Employee', type: 'custom', exportValueFn: r => r.employeeName, filter: { type: 'text' } },
+    { key: 'roleName', header: 'Role', type: 'custom', exportValueFn: r => r.roleName, filter: { type: 'text' } },
+    { key: 'taskName', header: 'Submitted Item', type: 'custom', exportValueFn: r => r.taskName, filter: { type: 'text' } },
+    { key: 'stage', header: 'Status Stage', type: 'custom', exportValueFn: r => r.stage, filter: { type: 'text' } },
+    { key: 'submittedAt', header: 'Submitted At', type: 'custom', exportValueFn: r => r.submittedAt, filter: { type: 'text' } },
+    { key: 'actions', header: 'Actions', type: 'actions', align: 'right' },
+  ];
 
   // Pending Reviews
   pendingReviews: PendingReviewItem[] = [

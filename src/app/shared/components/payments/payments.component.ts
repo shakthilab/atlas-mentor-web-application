@@ -8,6 +8,8 @@ import { AuthService } from '../../../core/services/auth.service';
 import { Payout } from '../../../core/services/student.service';
 import { PaymentDetailsDialogComponent } from './payment-details-dialog/payment-details-dialog.component';
 import { AddPaymentDialogComponent } from './add-payment-dialog/add-payment-dialog.component';
+import { TableColumn } from '../data-table/data-table.models';
+import { createSearchPredicate, encodeSearch } from '../data-table/table-filter.util';
 import { TranslateService } from '@ngx-translate/core';
 import { getPayoutBadgeClass, getPayoutStageDisplay } from '../../../core/utils/payout-status.utils';
 
@@ -31,6 +33,7 @@ export interface Payment {
   paymentStatus: 'paid' | 'pending' | 'overdue' | 'countered';
   approval: string;
   date: string;
+  dateRaw?: string;
   // Raw payout status from the backend (PENDING/AMOUNT_ASSIGNED/.../DISPUTE/COUNTERED/
   // ACCEPTED/REJECTED) — kept alongside the display-mapped `paymentStatus` above because
   // dispute actions need to branch on the exact status, not the display bucket.
@@ -49,6 +52,13 @@ export interface Payment {
 @Component({
   selector: 'app-payments',
   template: `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Management</div>
+        <h1 class="page-title">Payments Directory</h1>
+        <p class="page-sub">Monitor revenue, track payments, and manage outstanding balances.</p>
+      </div>
+    </div>
     <div class="table-container">
       <!-- Payouts Header & KPI Cards Section -->
       <div class="payouts-header-section m-b-24">
@@ -165,111 +175,44 @@ export interface Payment {
           </div>
 
           <!-- Table View -->
-          <div *ngIf="!isLoading && !hasError && dataSource.filteredData.length > 0 && viewMode === 'table'" class="table-responsive view-container">
-            <table mat-table [dataSource]="dataSource" class="w-100">
+          <div *ngIf="!isLoading && !hasError && dataSource.filteredData.length > 0 && viewMode === 'table'" class="view-container">
+            <app-data-table
+              [columns]="tableColumns"
+              [rows]="dataSource.filteredData"
+              trackByKey="id"
+              [clickableRows]="true"
+              exportFileName="payments"
+              noFilterResultsMessage="No payments on this page match the current filters."
+              (rowClick)="viewDetails($event)"
+            >
+              <ng-template appCellDef="studentName" let-element="row">
+                <div class="d-flex align-items-center">
+                  <img [src]="element.studentAvatar" class="rounded-circle m-r-12 object-cover avatar-animated" width="40" height="40" />
+                  <span class="f-w-600 d-block text-dark f-s-14">{{ element.studentName }}</span>
+                </div>
+              </ng-template>
 
-              <ng-container matColumnDef="studentName">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colStudentName' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <div class="d-flex align-items-center">
-                    <img [src]="element.studentAvatar" class="rounded-circle m-r-12 object-cover avatar-animated" width="40" height="40" />
-                    <span class="f-w-600 d-block text-dark f-s-14">{{ element.studentName }}</span>
-                  </div>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="source">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'leads.colSource' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ element.source }}</span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="assigned">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colAssignedBy' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <div class="d-flex align-items-center">
-                    <img [src]="element.assignedAvatar" class="rounded-circle m-r-8 object-cover" width="28" height="28" />
-                    <span class="f-w-500 text-dark f-s-13">{{ element.assigned }}</span>
-                  </div>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="paid">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colPaid' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ formatAmount(element.paidAmount || 0) }}</span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="balance">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colBalance' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ formatAmount(element.balanceAmount || 0) }}</span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="studentStatus">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colStudentStatus' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="status-badge" [ngClass]="element.studentStatus">
-                    {{ element.studentStatus | titlecase }}
-                  </span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="paymentStatus">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colPaymentStatus' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="status-badge" [ngClass]="element.paymentStatus">
-                    {{ element.paymentStatus | titlecase }}
-                  </span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="approval">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colApproval' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="status-badge" [ngClass]="getApprovalBadgeClass(element)">
-                    {{ element.approval }}
-                  </span>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="date">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'payments.colDate' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="text-muted f-s-13">
-                  {{ element.date }}
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14 text-center">{{ 'common.actions' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="text-center">
-                  <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted" (click)="$event.stopPropagation()">
-                    <i-tabler name="dots" class="icon-18"></i-tabler>
+              <ng-template appRowActions let-element="row">
+                <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted">
+                  <i-tabler name="dots" class="icon-18"></i-tabler>
+                </button>
+                <mat-menu #menu="matMenu" class="cardWithShadow">
+                  <button mat-menu-item (click)="viewDetails(element)">
+                    <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
+                    <span>{{ 'leads.viewDetails' | translate }}</span>
                   </button>
-                  <mat-menu #menu="matMenu" class="cardWithShadow">
-                    <button mat-menu-item (click)="viewDetails(element)">
-                      <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'leads.viewDetails' | translate }}</span>
-                    </button>
-                    <button mat-menu-item (click)="editPayment(element)">
-                      <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'payments.editPayment' | translate }}</span>
-                    </button>
-                    <mat-divider></mat-divider>
-                    <button mat-menu-item class="text-danger" (click)="deletePayment(element)">
-                      <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
-                      <span>{{ 'common.delete' | translate }}</span>
-                    </button>
-                  </mat-menu>
-                </td>
-              </ng-container>
-
-              <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="payment-row cursor-pointer" (click)="viewDetails(row)"></tr>
-            </table>
+                  <button mat-menu-item (click)="editPayment(element)">
+                    <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
+                    <span>{{ 'payments.editPayment' | translate }}</span>
+                  </button>
+                  <mat-divider></mat-divider>
+                  <button mat-menu-item class="text-danger" (click)="deletePayment(element)">
+                    <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
+                    <span>{{ 'common.delete' | translate }}</span>
+                  </button>
+                </mat-menu>
+              </ng-template>
+            </app-data-table>
           </div>
 
           <!-- Card View -->
@@ -398,10 +341,6 @@ export interface Payment {
       }
     }
 
-    .table-responsive { width: 100%; overflow-x: auto; }
-    table { min-width: 1050px; }
-    .payment-row { transition: background-color 0.2s ease; cursor: pointer; &:hover { background-color: #f8fafc; } }
-
     .view-container { animation: fadeIn 0.4s ease-in-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -409,7 +348,6 @@ export interface Payment {
       transition: transform 0.3s ease;
     }
     
-    .payment-row:hover .avatar-animated,
     .payment-card:hover .avatar-animated {
       transform: scale(1.1) rotate(5deg);
       animation: gentle-bounce 1s infinite alternate ease-in-out;
@@ -422,7 +360,7 @@ export interface Payment {
 
     .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; @media (max-width: 576px) { grid-template-columns: 1fr; padding: 16px !important; } }
     .payment-card { transition: transform 0.2s ease, box-shadow 0.2s ease; &:hover { transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important; } }
-    .view-mode-toggle { background-color: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; overflow: hidden; .toggle-btn { width: 42px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; color: #64748b; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease; &.active { background-color: #2D2E32; color: #ffffff; } &:hover:not(.active) { background-color: #f1f5f9; } } }
+    .view-mode-toggle { background-color: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; overflow: hidden; .toggle-btn { width: 42px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; color: #64748b; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease; &.active { background-color: var(--brand-primary); color: #ffffff; } &:hover:not(.active) { background-color: #f1f5f9; } } }
 
     .status-badge {
       display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 6px; text-transform: capitalize;
@@ -435,7 +373,7 @@ export interface Payment {
 
     .search-box {
       position: relative; display: flex; align-items: center; background-color: #f1f5f9; border-radius: 8px; padding: 0 12px; border: 1px solid #e2e8f0; min-width: 0; height: 38px; transition: all 0.2s ease-in-out;
-      &:focus-within { background-color: #ffffff; border-color: #2D2E32; box-shadow: 0 0 0 3px rgba(45,46,50, 0.1); }
+      &:focus-within { background-color: #ffffff; border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.1); }
       .search-icon { color: #64748b; margin-right: 8px; flex-shrink: 0; }
       .search-input { border: none; background: transparent; outline: none; width: 100%; font-size: 13px; color: #1e293b; &::placeholder { color: #94a3b8; } }
     }
@@ -619,10 +557,9 @@ export interface Payment {
       .kpi-label { color: #94a3b8; }
       .kpi-value { color: #f8fafc; }
       .kpi-subtext { color: #64748b; }
-      .payment-row:hover { background-color: var(--dark-hoverbgcolor); }
       .currency-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .currency-btn { color: #94a3b8; &.active { background-color: #38bdf8; color: #0f172a; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); color: #f8fafc; } } }
       .search-box { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .search-input { color: #f8fafc; } }
-      .view-mode-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .toggle-btn { color: #94a3b8; &.active { background-color: #2D2E32; color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } } }
+      .view-mode-toggle { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .toggle-btn { color: #94a3b8; &.active { background-color: var(--brand-primary); color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } } }
       .status-badge {
         &.active, &.paid, &.approved { background-color: rgba(19, 222, 185, 0.2); color: #80f1d4; }
         &.pending, &.countered { background-color: rgba(255, 174, 31, 0.2); color: #ffe082; }
@@ -634,7 +571,6 @@ export interface Payment {
 export class PaymentsComponent implements OnInit, AfterViewInit {
   viewMode: 'table' | 'card' = 'table';
   selectedCurrency: 'USD' | 'INR' = 'INR';
-  displayedColumns: string[] = ['studentName', 'source', 'assigned', 'paid', 'balance', 'studentStatus', 'paymentStatus', 'approval', 'date', 'actions'];
   dataSource = new MatTableDataSource<Payment>([]);
   rawPayouts: Payout[] = [];
   // Authoritative source for the 3 KPI cards — server-computed, role-scoped identically to
@@ -644,6 +580,67 @@ export class PaymentsComponent implements OnInit, AfterViewInit {
 
   isLoading = false;
   hasError = false;
+
+  tableColumns: TableColumn<Payment>[] = [
+    { key: 'studentName', header: 'Student Name', type: 'custom', exportValueFn: r => r.studentName, filter: { type: 'text', getValue: r => r.studentName } },
+    { key: 'source', header: 'Source', type: 'text', valueFn: r => r.source, maxWidth: '110px', filter: { type: 'text' } },
+    {
+      key: 'assigned', header: 'Assigned By', type: 'avatar',
+      avatarFn: r => r.assignedAvatar, valueFn: r => r.assigned,
+      filter: { type: 'text' },
+    },
+    { key: 'paid', header: 'Paid', type: 'text', valueFn: r => r.paid, align: 'right', maxWidth: '90px', filter: { type: 'number-range', getValue: r => r.paidAmount } },
+    { key: 'balance', header: 'Balance', type: 'text', valueFn: r => r.balance, align: 'right', maxWidth: '90px', filter: { type: 'number-range', getValue: r => r.balanceAmount } },
+    {
+      key: 'studentStatus', header: 'Student Status', type: 'pill',
+      valueFn: r => this.titleCase(r.studentStatus),
+      classFn: r => this.studentStatusPillClass(r.studentStatus),
+      filter: {
+        type: 'select',
+        options: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }],
+        getValue: r => r.studentStatus,
+      },
+    },
+    {
+      key: 'paymentStatus', header: 'Payment Status', type: 'pill',
+      valueFn: r => this.titleCase(r.paymentStatus),
+      classFn: r => this.paymentStatusPillClass(r.paymentStatus),
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'paid', label: 'Paid' },
+          { value: 'pending', label: 'Pending' },
+          { value: 'overdue', label: 'Overdue' },
+          { value: 'countered', label: 'Countered' },
+        ],
+        getValue: r => r.paymentStatus,
+      },
+    },
+    {
+      key: 'approval', header: 'Approval', type: 'pill',
+      valueFn: r => r.approval,
+      classFn: r => this.approvalPillClass(this.getApprovalBadgeClass(r)),
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'paid', label: 'Paid' },
+          { value: 'active', label: 'Partially Paid' },
+          { value: 'pending', label: 'Pending' },
+          { value: 'countered', label: 'Countered' },
+          { value: 'rejected', label: 'Rejected' },
+        ],
+        getValue: r => this.getApprovalBadgeClass(r),
+      },
+    },
+    {
+      key: 'date', header: 'Date', type: 'date', valueFn: r => r.date,
+      filter: { type: 'date-range', getValue: r => (r.dateRaw ? new Date(r.dateRaw) : null) },
+    },
+    { key: 'actions', header: 'Actions', type: 'actions', align: 'right' },
+  ];
+
+  private searchText = '';
+
   totalElements = 0;
   pageSize = 10;
   searchQuery = '';
@@ -673,7 +670,9 @@ export class PaymentsComponent implements OnInit, AfterViewInit {
     private authService: AuthService,
     private dialog: MatDialog,
     private translate: TranslateService
-  ) {}
+  ) {
+    this.dataSource.filterPredicate = createSearchPredicate();
+  }
 
   get isAdminView(): boolean {
     const role = (this.authService.currentUserValue?.role || '').toUpperCase();
@@ -810,6 +809,7 @@ export class PaymentsComponent implements OnInit, AfterViewInit {
       paymentStatus: this.mapStatus(payout.payoutStatus, payout) as any,
       approval: getPayoutStageDisplay(payout),
       date: formattedDate,
+      dateRaw: rawDate,
       rawStatus: payout.payoutStatus,
       disputeReason: payout.disputeReason,
       disputeResponse: payout.disputeResponse,
@@ -826,6 +826,42 @@ export class PaymentsComponent implements OnInit, AfterViewInit {
     return getPayoutBadgeClass(status, payout);
   }
 
+  titleCase(value?: string | null): string {
+    if (!value) return '';
+    return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+  }
+
+  studentStatusPillClass(status?: string | null): string {
+    switch ((status || '').toLowerCase()) {
+      case 'active': return 'pill--success';
+      case 'inactive': return 'pill--danger';
+      default: return 'pill--neutral';
+    }
+  }
+
+  paymentStatusPillClass(status?: string | null): string {
+    switch ((status || '').toLowerCase()) {
+      case 'paid': return 'pill--success';
+      case 'pending': return 'pill--warning';
+      case 'overdue': return 'pill--danger';
+      case 'countered': return 'pill--warning';
+      default: return 'pill--neutral';
+    }
+  }
+
+  // Maps the legacy badge-class codes from getApprovalBadgeClass() (paid/active/pending/
+  // countered/rejected) to the data-table's pill variants.
+  approvalPillClass(badgeClass?: string | null): string {
+    switch ((badgeClass || '').toLowerCase()) {
+      case 'paid':
+      case 'active': return 'pill--success';
+      case 'pending':
+      case 'countered': return 'pill--warning';
+      case 'rejected': return 'pill--danger';
+      default: return 'pill--neutral';
+    }
+  }
+
   getApprovalBadgeClass(element: Payment): string {
     const st = (element.rawStatus || '').toUpperCase();
     if (st === 'PAID' || (element.paidAmount && element.paidAmount > 0 && element.balanceAmount === 0)) return 'paid';
@@ -837,8 +873,8 @@ export class PaymentsComponent implements OnInit, AfterViewInit {
   }
 
   applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.searchText = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = encodeSearch(this.searchText);
   }
 
   addPayment(): void {

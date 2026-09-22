@@ -9,6 +9,8 @@ import { MasterDataService } from '../../../core/services/master-data.service';
 import { environment } from '../../../../environments/environment';
 import { CompanyDetailDialogComponent } from './company-detail-dialog/company-detail-dialog.component';
 import { AddCompanyDialogComponent } from './add-company-dialog/add-company-dialog.component';
+import { TableColumn, TableFilterChangeEvent, TableFilterOption } from '../data-table/data-table.models';
+import { createSearchPredicate, encodeSearch } from '../data-table/table-filter.util';
 import { TranslateService } from '@ngx-translate/core';
 
 export interface Company {
@@ -40,6 +42,13 @@ export interface BranchOption {
 @Component({
   selector: 'app-companies',
   template: `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Organization</div>
+        <h1 class="page-title">Companies Directory</h1>
+        <p class="page-sub">Manage and view all registered partner companies and organizations.</p>
+      </div>
+    </div>
     <div class="table-container">
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
@@ -51,29 +60,6 @@ export interface BranchOption {
               <i-tabler name="search" class="icon-16 search-icon"></i-tabler>
               <input (keyup)="applyFilter($event)" [placeholder]="'companies.searchPlaceholder' | translate" class="search-input" />
             </div>
-            <!-- Branch Filter inline -->
-            <div class="branch-filter-inline">
-              <button class="filter-trigger-btn d-flex align-items-center" [class.filter-active]="selectedBranchId !== null" [matMenuTriggerFor]="branchFilterMenu">
-                <i-tabler name="filter" class="icon-16 m-r-6"></i-tabler>
-                <span class="f-s-13">{{ selectedBranchId !== null ? getSelectedBranchName() : ('taskAccountability.templates.branch' | translate) }}</span>
-                <i-tabler name="chevron-down" class="icon-14 m-l-4"></i-tabler>
-              </button>
-              <mat-menu #branchFilterMenu="matMenu" class="branch-filter-menu cardWithShadow">
-                <button mat-menu-item (click)="setBranchFilter(null)" [class.menu-item-active]="selectedBranchId === null">
-                  <i-tabler name="list" class="icon-16 m-r-8"></i-tabler>
-                  {{ 'companies.allBranches' | translate }}
-                </button>
-                <mat-divider></mat-divider>
-                <button mat-menu-item *ngFor="let branch of branches" (click)="setBranchFilter(branch.id)" [class.menu-item-active]="selectedBranchId === branch.id">
-                  <i-tabler name="building" class="icon-16 m-r-8"></i-tabler>
-                  {{ branch.name }}
-                </button>
-              </mat-menu>
-            </div>
-            <!-- Clear filter badge -->
-            <button *ngIf="selectedBranchId !== null" mat-icon-button class="clear-filter-icon-btn" [matTooltip]="'companies.clearBranchFilter' | translate" (click)="clearFilter()">
-              <i-tabler name="x" class="icon-16"></i-tabler>
-            </button>
             <div class="view-mode-toggle d-flex align-items-center">
               <button (click)="viewMode = 'table'" class="toggle-btn" [class.active]="viewMode === 'table'">
                 <i-tabler name="list" class="icon-18"></i-tabler>
@@ -89,34 +75,6 @@ export interface BranchOption {
           </div>
         </mat-card-header>
 
-        <!-- Mobile-only filter strip (shown below search bar on small screens) -->
-        <div class="mobile-filter-strip d-flex align-items-center gap-12 p-x-16 p-y-10">
-          <div class="branch-filter-inline">
-            <button class="filter-trigger-btn d-flex align-items-center" [class.filter-active]="selectedBranchId !== null" [matMenuTriggerFor]="mobileFilterMenu">
-              <i-tabler name="filter" class="icon-16 m-r-6"></i-tabler>
-              <span class="f-s-13">{{ selectedBranchId !== null ? getSelectedBranchName() : ('taskAccountability.templates.branch' | translate) }}</span>
-              <i-tabler name="chevron-down" class="icon-14 m-l-4"></i-tabler>
-            </button>
-            <mat-menu #mobileFilterMenu="matMenu" class="branch-filter-menu cardWithShadow">
-              <button mat-menu-item (click)="setBranchFilter(null)" [class.menu-item-active]="selectedBranchId === null">
-                <i-tabler name="list" class="icon-16 m-r-8"></i-tabler>
-                {{ 'companies.allBranches' | translate }}
-              </button>
-              <mat-divider></mat-divider>
-              <button mat-menu-item *ngFor="let branch of branches" (click)="setBranchFilter(branch.id)" [class.menu-item-active]="selectedBranchId === branch.id">
-                <i-tabler name="building" class="icon-16 m-r-8"></i-tabler>
-                {{ branch.name }}
-              </button>
-            </mat-menu>
-          </div>
-          <button *ngIf="selectedBranchId !== null" mat-icon-button class="clear-filter-icon-btn" [matTooltip]="'companies.clearFilter' | translate" (click)="clearFilter()">
-            <i-tabler name="x" class="icon-16"></i-tabler>
-          </button>
-          <span *ngIf="selectedBranchId !== null" class="mobile-filter-chip f-s-12">
-            {{ getSelectedBranchName() }}
-          </span>
-        </div>
-
         <mat-card-content class="p-0">
           <!-- Loading Spinner -->
           <div *ngIf="isLoading" class="d-flex align-items-center justify-content-center p-y-40">
@@ -125,103 +83,68 @@ export interface BranchOption {
 
           <ng-container *ngIf="!isLoading">
             <!-- Table View -->
-            <div *ngIf="viewMode === 'table'" class="table-responsive view-container">
-              <table mat-table [dataSource]="dataSource" class="w-100">
-
-                <ng-container matColumnDef="companyName">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'companies.colCompanyName' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <div class="d-flex align-items-center">
-                      <div class="company-avatar m-r-12 d-flex align-items-center justify-content-center">
-                        <i-tabler name="building-store" class="icon-20 text-primary"></i-tabler>
-                      </div>
-                      <span class="f-w-600 d-block text-dark f-s-14">{{ element.companyName }}</span>
+            <div *ngIf="viewMode === 'table'" class="view-container">
+              <app-data-table
+                [columns]="tableColumns"
+                [rows]="dataSource.filteredData"
+                trackByKey="id"
+                [clickableRows]="true"
+                emptyMessage="Get started by adding your first company."
+                noFilterResultsMessage="No companies match the selected filters."
+                exportFileName="companies"
+                [filterOptions]="filterOptionsMap"
+                (filterChange)="onTableFilterChange($event)"
+                (rowClick)="viewDetails($event)"
+              >
+                <ng-template appCellDef="companyName" let-element="row">
+                  <div class="d-flex align-items-center">
+                    <div class="company-avatar m-r-12 d-flex align-items-center justify-content-center">
+                      <i-tabler name="building-store" class="icon-20 text-primary"></i-tabler>
                     </div>
-                  </td>
-                </ng-container>
+                    <span class="f-w-600 d-block text-dark f-s-14">{{ element.companyName }}</span>
+                  </div>
+                </ng-template>
 
-                <ng-container matColumnDef="industry">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'companies.colIndustry' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="d-block f-w-500 text-dark f-s-13">{{ element.industry || '—' }}</span>
-                  </td>
-                </ng-container>
+                <ng-template appCellDef="branch" let-element="row">
+                  <span class="branch-badge f-s-12" *ngIf="element.branchName">{{ element.branchName }}</span>
+                  <span class="text-muted f-s-13" *ngIf="!element.branchName">—</span>
+                </ng-template>
 
-                <ng-container matColumnDef="location">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'companies.colLocation' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="d-block f-w-500 text-dark f-s-13 line-clamp-2-mobile">{{ element.location || '—' }}</span>
-                  </td>
-                </ng-container>
+                <ng-template appCellDef="website" let-element="row">
+                  <a *ngIf="element.website" [href]="'https://' + element.website" target="_blank" class="text-primary f-s-13" (click)="$event.stopPropagation()">{{ element.website }}</a>
+                  <span *ngIf="!element.website" class="text-muted f-s-13">—</span>
+                </ng-template>
 
-                <ng-container matColumnDef="website">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'companies.colWebsite' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <a *ngIf="element.website" [href]="'https://' + element.website" target="_blank" class="text-primary f-s-13" (click)="$event.stopPropagation()">{{ element.website }}</a>
-                    <span *ngIf="!element.website" class="text-muted f-s-13">—</span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="branch">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'taskAccountability.templates.branch' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="branch-badge f-s-12" *ngIf="element.branchName">{{ element.branchName }}</span>
-                    <span class="text-muted f-s-13" *ngIf="!element.branchName">—</span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="status">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'taskAccountability.taskTable.colStatus' | translate }}</th>
-                  <td mat-cell *matCellDef="let element">
-                    <span class="status-badge" [ngClass]="element.status.toLowerCase()">
-                      {{ ((element.status || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'common.active' : 'common.inactive') | translate }}
-                    </span>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="actions">
-                  <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14 text-center">{{ 'common.actions' | translate }}</th>
-                  <td mat-cell *matCellDef="let element" class="text-center">
-                    <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted" (click)="$event.stopPropagation()">
-                      <i-tabler name="dots" class="icon-18"></i-tabler>
+                <ng-template appRowActions let-element="row">
+                  <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted">
+                    <i-tabler name="dots" class="icon-18"></i-tabler>
+                  </button>
+                  <mat-menu #menu="matMenu" class="cardWithShadow">
+                    <button mat-menu-item (click)="viewDetails(element)">
+                      <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
+                      <span>View details</span>
                     </button>
-                    <mat-menu #menu="matMenu" class="cardWithShadow">
-                      <button mat-menu-item (click)="viewDetails(element)">
-                        <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
-                        <span>{{ 'leads.viewDetails' | translate }}</span>
-                      </button>
-                      <button mat-menu-item (click)="editCompany(element)">
-                        <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
-                        <span>{{ 'companies.editCompany' | translate }}</span>
-                      </button>
-                      <mat-divider></mat-divider>
-                      <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() === 'ACTIVE'" class="text-danger" (click)="toggleStatus(element); $event.stopPropagation()">
-                        <i-tabler name="ban" class="icon-16 m-r-8 text-danger"></i-tabler>
-                        <span>{{ 'common.deactivate' | translate }}</span>
-                      </button>
-                      <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() !== 'ACTIVE'" (click)="toggleStatus(element); $event.stopPropagation()">
-                        <i-tabler name="check" class="icon-16 m-r-8 text-success"></i-tabler>
-                        <span>{{ 'common.activate' | translate }}</span>
-                      </button>
-                      <mat-divider></mat-divider>
-                      <button mat-menu-item class="text-danger" (click)="deleteCompany(element); $event.stopPropagation()">
-                        <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
-                        <span>{{ 'common.delete' | translate }}</span>
-                      </button>
-                    </mat-menu>
-                  </td>
-                </ng-container>
-
-                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="element-row cursor-pointer" (click)="viewDetails(row)"></tr>
-              </table>
-
-              <!-- Empty state -->
-              <div *ngIf="companies.length === 0" class="empty-state d-flex flex-column align-items-center justify-content-center p-y-48">
-                <i-tabler name="building-off" class="icon-48 text-muted m-b-12"></i-tabler>
-                <h6 class="mat-subtitle-1 text-muted m-b-4">{{ 'companies.noCompaniesFound' | translate }}</h6>
-                <p class="f-s-13 text-muted">{{ (selectedBranchId !== null ? 'companies.noMatchBranchFilter' : 'companies.getStarted') | translate }}</p>
-              </div>
+                    <button mat-menu-item (click)="editCompany(element)">
+                      <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
+                      <span>Edit company</span>
+                    </button>
+                    <mat-divider></mat-divider>
+                    <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() === 'ACTIVE'" class="text-danger" (click)="toggleStatus(element)">
+                      <i-tabler name="ban" class="icon-16 m-r-8 text-danger"></i-tabler>
+                      <span>Deactivate</span>
+                    </button>
+                    <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() !== 'ACTIVE'" (click)="toggleStatus(element)">
+                      <i-tabler name="check" class="icon-16 m-r-8 text-success"></i-tabler>
+                      <span>Activate</span>
+                    </button>
+                    <mat-divider></mat-divider>
+                    <button mat-menu-item class="text-danger" (click)="deleteCompany(element)">
+                      <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
+                      <span>Delete</span>
+                    </button>
+                  </mat-menu>
+                </ng-template>
+              </app-data-table>
             </div>
 
             <!-- Card View -->
@@ -335,43 +258,11 @@ export interface BranchOption {
       @media (max-width: 576px) { display: flex !important; align-items: center; justify-content: center; }
     }
 
-    .branch-filter-inline { position: relative; }
-    /* Hide inline filter on mobile — shown in the mobile strip instead */
-    @media (max-width: 576px) { .header-actions .branch-filter-inline, .header-actions .clear-filter-icon-btn { display: none !important; } }
-    .filter-trigger-btn {
-      height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #e2e8f0;
-      background: #f1f5f9; color: #64748b; cursor: pointer; gap: 6px;
-      font-size: 13px; font-weight: 500; transition: all 0.2s ease;
-      white-space: nowrap;
-      &:hover { background: #e8edf5; border-color: #cbd5e1; }
-      &.filter-active {
-        background: rgba(45,46,50,0.1); border-color: #2D2E32;
-        color: #2D2E32; font-weight: 600;
-      }
-    }
-    .clear-filter-icon-btn { width: 32px; height: 32px; color: #fa896b; }
-    .menu-item-active { color: #2D2E32; font-weight: 600; }
-    .m-r-6 { margin-right: 6px; } .m-l-4 { margin-left: 4px; }
-
-    /* Mobile filter strip — hidden on desktop */
-    .mobile-filter-strip {
-      display: none;
-      border-bottom: 1px solid #e2e8f0; background: #f8fafc;
-      @media (max-width: 576px) { display: flex; }
-    }
-    .mobile-filter-chip {
-      background: rgba(45,46,50,0.12); color: #2D2E32;
-      border-radius: 20px; padding: 3px 10px; font-weight: 600;
-    }
-
-    .table-responsive { width: 100%; overflow-x: auto; }
-    table { min-width: 900px; }
-    .element-row { transition: background-color 0.2s ease; cursor: pointer; &:hover { background-color: #f8fafc; } }
     .cursor-pointer { cursor: pointer; }
 
     .company-avatar {
       width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%;
-      background: rgba(45,46,50, 0.1);
+      background: rgba(var(--brand-primary-rgb), 0.1);
     }
 
     .view-container { animation: fadeIn 0.4s ease-in-out; }
@@ -384,13 +275,13 @@ export interface BranchOption {
       .toggle-btn {
         width: 42px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center;
         color: #64748b; background: transparent; border: none; cursor: pointer; transition: all 0.2s ease;
-        &.active { background-color: #2D2E32; color: #ffffff; }
+        &.active { background-color: var(--brand-primary); color: #ffffff; }
         &:hover:not(.active) { background-color: #f1f5f9; }
       }
     }
 
     .branch-badge {
-      background: rgba(45,46,50, 0.12); color: #2D2E32;
+      background: rgba(var(--brand-primary-rgb), 0.12); color: var(--brand-primary);
       border-radius: 4px; padding: 3px 8px; font-weight: 600;
     }
 
@@ -406,7 +297,7 @@ export interface BranchOption {
       position: relative; display: flex; align-items: center; background-color: #f1f5f9;
       border-radius: 8px; padding: 0 12px; border: 1px solid #e2e8f0; width: 240px; height: 38px; transition: all 0.2s ease-in-out;
       @media (max-width: 576px) { width: calc(100% - 140px); }
-      &:focus-within { background-color: #ffffff; border-color: #2D2E32; box-shadow: 0 0 0 3px rgba(45,46,50, 0.1); }
+      &:focus-within { background-color: #ffffff; border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.1); }
       .search-icon { color: #64748b; margin-right: 8px; }
       .search-input { border: none; background: transparent; outline: none; width: 100%; font-size: 13px; color: #1e293b; &::placeholder { color: #94a3b8; } }
     }
@@ -433,26 +324,51 @@ export interface BranchOption {
     }
 
     :host-context(.dark-theme) {
-      .mobile-filter-strip { background: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); }
-      .filter-trigger-btn { background: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); color: #94a3b8; &:hover { background: var(--dark-hoverbgcolor); } &.filter-active { background: rgba(45,46,50,0.2); border-color: #2D2E32; color: #a5a1ff; } }
       .element-row:hover { background-color: var(--dark-hoverbgcolor); }
       .search-box { background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor); .search-input { color: #f8fafc; } }
       .view-mode-toggle {
         background-color: var(--dark-sidebarbg); border-color: var(--dark-formborderColor);
-        .toggle-btn { color: #94a3b8; &.active { background-color: #2D2E32; color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } }
+        .toggle-btn { color: #94a3b8; &.active { background-color: var(--brand-primary); color: #ffffff; } &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); } }
       }
       .status-badge {
         &.active { background-color: rgba(19, 222, 185, 0.2); color: #80f1d4; }
         &.pending { background-color: rgba(255, 174, 31, 0.2); color: #ffe082; }
         &.inactive { background-color: rgba(250, 137, 107, 0.2); color: #ffab91; }
       }
-      .company-avatar { background: rgba(45,46,50, 0.2); }
+      .company-avatar { background: rgba(var(--brand-primary-rgb), 0.2); }
     }
   `]
 })
 export class CompaniesComponent implements OnInit, AfterViewInit {
   viewMode: 'table' | 'card' = 'table';
-  displayedColumns: string[] = ['companyName', 'industry', 'location', 'website', 'branch', 'status', 'actions'];
+
+  tableColumns: TableColumn<Company>[] = [
+    { key: 'companyName', header: 'Company Name', type: 'custom', filter: { type: 'text', getValue: r => r.companyName || '' } },
+    { key: 'industry', header: 'Industry', type: 'text', valueFn: r => r.industry || '—', maxWidth: '140px', filter: { type: 'text' } },
+    { key: 'location', header: 'Location', type: 'text', valueFn: r => r.location || '—', maxWidth: '160px', filter: { type: 'text' } },
+    { key: 'website', header: 'Website', type: 'custom', maxWidth: '150px', filter: { type: 'text', getValue: r => r.website || '' } },
+    {
+      key: 'branch', header: 'Branch', type: 'custom',
+      filter: { type: 'select', serverKey: 'branchId', getValue: r => (r.branchId != null ? String(r.branchId) : '') },
+    },
+    {
+      key: 'status', header: 'Status', type: 'pill',
+      valueFn: r => this.titleCase(r.status),
+      classFn: r => this.statusPillClass(r.status),
+      filter: {
+        type: 'select',
+        options: [
+          { value: 'ACTIVE', label: 'Active' },
+          { value: 'PENDING', label: 'Pending' },
+          { value: 'INACTIVE', label: 'Inactive' },
+        ],
+        getValue: r => (r.status || 'ACTIVE').toUpperCase(),
+      },
+    },
+    { key: 'actions', header: 'Actions', type: 'actions', align: 'right' },
+  ];
+
+  private searchText = '';
 
   companies: Company[] = [];
   dataSource = new MatTableDataSource<Company>([]);
@@ -473,7 +389,9 @@ export class CompaniesComponent implements OnInit, AfterViewInit {
     private notificationService: NotificationService,
     private dialog: MatDialog,
     private translate: TranslateService
-  ) {}
+  ) {
+    this.dataSource.filterPredicate = createSearchPredicate();
+  }
 
   ngOnInit(): void {
     this.loadBranches();
@@ -548,30 +466,55 @@ export class CompaniesComponent implements OnInit, AfterViewInit {
     this.loadCompanies();
   }
 
-  setBranchFilter(branchId: number | null): void {
-    this.selectedBranchId = branchId;
-    this.onBranchFilterChange();
-  }
-
-  getSelectedBranchName(): string {
-    const branch = this.branches.find(b => b.id === this.selectedBranchId);
-    return branch ? branch.name : this.translate.instant('taskAccountability.templates.branch');
-  }
-
   onBranchFilterChange(): void {
     this.currentPage = 0;
     if (this.paginator) this.paginator.firstPage();
     this.loadCompanies();
   }
 
-  clearFilter(): void {
-    this.selectedBranchId = null;
-    this.onBranchFilterChange();
+  /** Async-loaded options for the 'branch' header filter — see tableColumns. */
+  get filterOptionsMap(): Record<string, TableFilterOption[]> {
+    return {
+      branch: this.branches.map(b => ({ value: String(b.id), label: b.name })),
+    };
+  }
+
+  /**
+   * All columns filter client-side inside the table itself. 'branch' also
+   * carries serverKey: 'branchId' (see tableColumns), so a change there
+   * additionally refetches from the API — same getCompanies(page, size,
+   * branchId) call the old bespoke branch-filter menu used.
+   */
+  onTableFilterChange(event: TableFilterChangeEvent): void {
+    if (event.cleared) {
+      this.selectedBranchId = null;
+      this.onBranchFilterChange();
+      return;
+    }
+    if (event.serverKey === 'branchId') {
+      const branchValue = event.filters['branch'];
+      this.selectedBranchId = branchValue ? Number(branchValue) : null;
+      this.onBranchFilterChange();
+    }
   }
 
   applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.searchText = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = encodeSearch(this.searchText);
+  }
+
+  titleCase(value?: string | null): string {
+    if (!value) return '';
+    return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+  }
+
+  statusPillClass(status?: string | null): string {
+    switch ((status || '').toLowerCase()) {
+      case 'active': return 'pill--success';
+      case 'pending': return 'pill--warning';
+      case 'inactive': return 'pill--danger';
+      default: return 'pill--neutral';
+    }
   }
 
   addCompany(): void {

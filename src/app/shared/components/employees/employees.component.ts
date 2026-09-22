@@ -14,11 +14,19 @@ import { EmployeeService, Employee, Page } from '../../../core/services/employee
 import { EmployeeDetailsDialogComponent } from './employee-details-dialog/employee-details-dialog.component';
 import { AddEmployeeDialogComponent } from './add-employee-dialog/add-employee-dialog.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { TableColumn } from '../data-table/data-table.models';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-employees',
   template: `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Management</div>
+        <h1 class="page-title">Employees Directory</h1>
+        <p class="page-sub">Manage your team across all branches.</p>
+      </div>
+    </div>
     <div class="table-container">
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
@@ -66,93 +74,55 @@ import { TranslateService } from '@ngx-translate/core';
           </div>
 
           <!-- Table View -->
-          <div *ngIf="!isLoading && !hasError && dataSource.filteredData.length > 0 && viewMode === 'table'" class="table-responsive view-container">
-            <table mat-table [dataSource]="dataSource" class="w-100">
-
-              <!-- Employee Column -->
-              <ng-container matColumnDef="employee">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'employees.colEmployee' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="cursor-pointer">
-                  <div class="d-flex align-items-center">
-                    <img [src]="getAvatar(element)" class="rounded-circle m-r-12 object-cover avatar-animated" width="40" height="40" />
-                    <div>
-                      <span class="f-w-600 d-block text-dark f-s-14">{{ element.firstName }} {{ element.lastName }}</span>
-                      <span class="text-muted f-s-12 d-block">{{ element.email }}</span>
-                    </div>
+          <div *ngIf="!isLoading && !hasError && dataSource.filteredData.length > 0 && viewMode === 'table'" class="view-container">
+            <app-data-table
+              [columns]="tableColumns"
+              [rows]="dataSource.filteredData"
+              trackByKey="id"
+              [clickableRows]="true"
+              exportFileName="employees"
+              noFilterResultsMessage="No employees on this page match the current filters. Filters only apply to the currently loaded page — try clearing filters before paging."
+              (rowClick)="viewProfile($event)"
+            >
+              <ng-template appCellDef="employee" let-element="row">
+                <div class="d-flex align-items-center">
+                  <img [src]="getAvatar(element)" class="rounded-circle m-r-12 object-cover avatar-animated" width="40" height="40" />
+                  <div>
+                    <span class="f-w-600 d-block text-dark f-s-14">{{ element.firstName }} {{ element.lastName }}</span>
+                    <span class="text-muted f-s-12 d-block">{{ element.email }}</span>
                   </div>
-                </td>
-              </ng-container>
+                </div>
+              </ng-template>
 
-              <!-- Role Column -->
-              <ng-container matColumnDef="role">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'employees.colRole' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ getRoleDisplayName(element) }}</span>
-                </td>
-              </ng-container>
-
-              <!-- Branch Column -->
-              <ng-container matColumnDef="branch">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'employees.colBranch' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ element.branchName || ('leads.notAvailable' | translate) }}</span>
-                </td>
-              </ng-container>
-
-              <!-- Phone Column -->
-              <ng-container matColumnDef="phone">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'employees.colPhone' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="d-block f-w-500 text-dark f-s-13">{{ element.phone || ('leads.notAvailable' | translate) }}</span>
-                </td>
-              </ng-container>
-
-              <!-- Status Column -->
-              <ng-container matColumnDef="status">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14">{{ 'employees.colStatus' | translate }}</th>
-                <td mat-cell *matCellDef="let element">
-                  <span class="status-badge" [ngClass]="(element.status || 'ACTIVE').toLowerCase()">
-                    {{ ((element.status || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'common.active' : 'common.inactive') | translate }}
-                  </span>
-                </td>
-              </ng-container>
-
-              <!-- Actions Column -->
-              <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-14 text-center">{{ 'common.actions' | translate }}</th>
-                <td mat-cell *matCellDef="let element" class="text-center">
-                  <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted" (click)="$event.stopPropagation()">
-                    <i-tabler name="dots" class="icon-18"></i-tabler>
+              <ng-template appRowActions let-element="row">
+                <button mat-icon-button [matMenuTriggerFor]="menu" class="text-muted">
+                  <i-tabler name="dots" class="icon-18"></i-tabler>
+                </button>
+                <mat-menu #menu="matMenu" class="cardWithShadow">
+                  <button mat-menu-item (click)="viewProfile(element)">
+                    <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
+                    <span>{{ 'leads.viewDetails' | translate }}</span>
                   </button>
-                  <mat-menu #menu="matMenu" class="cardWithShadow">
-                    <button mat-menu-item (click)="viewProfile(element)">
-                      <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'leads.viewDetails' | translate }}</span>
-                    </button>
-                    <button mat-menu-item (click)="editDetails(element)">
-                      <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
-                      <span>{{ 'employees.editDetails' | translate }}</span>
-                    </button>
-                    <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() === 'INACTIVE'" (click)="toggleStatus(element)">
-                      <i-tabler name="user-check" class="icon-16 m-r-8 text-success"></i-tabler>
-                      <span>{{ 'common.activate' | translate }}</span>
-                    </button>
-                    <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() === 'ACTIVE'" (click)="toggleStatus(element)">
-                      <i-tabler name="user-x" class="icon-16 m-r-8 text-warning"></i-tabler>
-                      <span>{{ 'common.deactivate' | translate }}</span>
-                    </button>
-                    <mat-divider></mat-divider>
-                    <button mat-menu-item class="text-danger" (click)="deleteEmployee(element)">
-                      <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
-                      <span>{{ 'common.delete' | translate }}</span>
-                    </button>
-                  </mat-menu>
-                </td>
-              </ng-container>
-
-              <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="employee-row cursor-pointer" (click)="viewProfile(row)"></tr>
-            </table>
+                  <button mat-menu-item (click)="editDetails(element)">
+                    <i-tabler name="edit" class="icon-16 m-r-8"></i-tabler>
+                    <span>{{ 'employees.editDetails' | translate }}</span>
+                  </button>
+                  <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() === 'INACTIVE'" (click)="toggleStatus(element)">
+                    <i-tabler name="user-check" class="icon-16 m-r-8 text-success"></i-tabler>
+                    <span>{{ 'common.activate' | translate }}</span>
+                  </button>
+                  <button mat-menu-item *ngIf="(element.status || 'ACTIVE').toUpperCase() === 'ACTIVE'" (click)="toggleStatus(element)">
+                    <i-tabler name="user-x" class="icon-16 m-r-8 text-warning"></i-tabler>
+                    <span>{{ 'common.deactivate' | translate }}</span>
+                  </button>
+                  <mat-divider></mat-divider>
+                  <button mat-menu-item class="text-danger" (click)="deleteEmployee(element)">
+                    <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
+                    <span>{{ 'common.delete' | translate }}</span>
+                  </button>
+                </mat-menu>
+              </ng-template>
+            </app-data-table>
           </div>
 
           <!-- Card View -->
@@ -274,7 +244,6 @@ import { TranslateService } from '@ngx-translate/core';
       transition: transform 0.3s ease;
     }
     
-    .employee-row:hover .avatar-animated,
     .employee-card:hover .avatar-animated {
       transform: scale(1.1) rotate(5deg);
       animation: gentle-bounce 1s infinite alternate ease-in-out;
@@ -326,7 +295,7 @@ import { TranslateService } from '@ngx-translate/core';
         transition: all 0.2s ease;
         
         &.active {
-          background-color: #2D2E32;
+          background-color: var(--brand-primary);
           color: #ffffff;
         }
         &:hover:not(.active) {
@@ -355,24 +324,7 @@ import { TranslateService } from '@ngx-translate/core';
       }
     }
     
-    .table-responsive {
-      width: 100%;
-      overflow-x: auto;
-    }
-    
-    table {
-      min-width: 800px;
-    }
-
-    .employee-row {
-      transition: background-color 0.2s ease;
-      cursor: pointer;
-      &:hover {
-        background-color: #f8fafc;
-      }
-    }
-
-    /* Status Badges */
+    /* Status Badges (card view) */
     .status-badge {
       display: inline-flex;
       align-items: center;
@@ -411,8 +363,8 @@ import { TranslateService } from '@ngx-translate/core';
       
       &:focus-within {
         background-color: #ffffff;
-        border-color: #2D2E32;
-        box-shadow: 0 0 0 3px rgba(45,46,50, 0.1);
+        border-color: var(--brand-primary);
+        box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.1);
       }
       
       .search-icon {
@@ -467,9 +419,6 @@ import { TranslateService } from '@ngx-translate/core';
     }
 
     :host-context(.dark-theme) {
-      .employee-row:hover {
-        background-color: var(--dark-hoverbgcolor);
-      }
       .search-box {
         background-color: var(--dark-sidebarbg);
         border-color: var(--dark-formborderColor);
@@ -482,7 +431,7 @@ import { TranslateService } from '@ngx-translate/core';
         border-color: var(--dark-formborderColor);
         .toggle-btn {
           color: #94a3b8;
-          &.active { background-color: #2D2E32; color: #ffffff; }
+          &.active { background-color: var(--brand-primary); color: #ffffff; }
           &:hover:not(.active) { background-color: var(--dark-hoverbgcolor); }
         }
       }
@@ -501,18 +450,38 @@ import { TranslateService } from '@ngx-translate/core';
 })
 export class EmployeesComponent implements OnInit, AfterViewInit {
   viewMode: 'table' | 'card' = 'table';
-  
-  displayedColumns: string[] = [
-    'employee',
-    'role',
-    'branch',
-    'phone',
-    'status',
-    'actions'
+
+  tableColumns: TableColumn<Employee>[] = [
+    {
+      key: 'employee', header: 'Employee', type: 'custom',
+      filter: { type: 'text', getValue: (r: any) => `${r.firstName || ''} ${r.lastName || ''} ${r.email || ''}` },
+    },
+    {
+      key: 'role', header: 'Role', type: 'text', valueFn: r => this.getRoleDisplayName(r), maxWidth: '160px',
+      filter: { type: 'text' },
+    },
+    {
+      key: 'branch', header: 'Branch', type: 'text',
+      valueFn: (r: any) => r.branchName || 'N/A',
+      maxWidth: '160px',
+      filter: { type: 'text' },
+    },
+    { key: 'phone', header: 'Phone', type: 'text', valueFn: r => r.phone || 'N/A', maxWidth: '130px', filter: { type: 'text' } },
+    {
+      key: 'status', header: 'Status', type: 'pill',
+      valueFn: r => this.titleCase(r.status || 'ACTIVE'),
+      classFn: r => this.statusPillClass(r.status || 'ACTIVE'),
+      filter: {
+        type: 'select',
+        options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }],
+        getValue: r => (r.status || 'ACTIVE').toUpperCase(),
+      },
+    },
+    { key: 'actions', header: 'Actions', type: 'actions', align: 'right' },
   ];
 
   dataSource = new MatTableDataSource<Employee>([]);
-  
+
   isLoading = false;
   hasError = false;
   totalElements = 0;
@@ -529,6 +498,19 @@ export class EmployeesComponent implements OnInit, AfterViewInit {
     private authService: AuthService,
     private translate: TranslateService
   ) {}
+
+  titleCase(value?: string | null): string {
+    if (!value) return '';
+    return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+  }
+
+  statusPillClass(status?: string | null): string {
+    switch ((status || '').toLowerCase()) {
+      case 'active': return 'pill--success';
+      case 'inactive': return 'pill--danger';
+      default: return 'pill--neutral';
+    }
+  }
 
   getRoleDisplayName(element: any): string {
     if (!element) return '';

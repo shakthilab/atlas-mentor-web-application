@@ -180,7 +180,7 @@ import { LEAD_PRIORITY_TIERS, LEAD_BACKGROUND_OPTIONS, getSubCategoriesForTier, 
                       <span style="display:flex; align-items:center; justify-content:space-between; width:100%;">
                         <span>{{ c.name }}</span>
                         <span [style]="c.roleLabel === 'Senior'
-                          ? 'font-size:11px;font-weight:600;margin-left:8px;background:rgba(45,46,50,0.12);color:#2D2E32;padding:2px 10px;border-radius:10px;'
+                          ? 'font-size:11px;font-weight:600;margin-left:8px;background:rgba(var(--brand-primary-rgb),0.12);color:var(--brand-primary);padding:2px 10px;border-radius:10px;'
                           : 'font-size:11px;font-weight:600;margin-left:8px;background:rgba(19,222,185,0.12);color:#13deb9;padding:2px 10px;border-radius:10px;'">
                           {{ c.roleLabel }}
                         </span>
@@ -579,7 +579,7 @@ import { LEAD_PRIORITY_TIERS, LEAD_BACKGROUND_OPTIONS, getSubCategoriesForTier, 
       overflow: hidden;
       overflow-x: hidden !important;
       background-color: var(--mat-dialog-container-color, #ffffff);
-      font-family: 'Outfit', 'Inter', sans-serif;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     }
 
     .step-content-area {
