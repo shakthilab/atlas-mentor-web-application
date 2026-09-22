@@ -169,6 +169,20 @@ body.theme-transitioning * {
   --dark-hoverbgcolor: #{$darkhoverbgcolor};
   --dark-themelightprimary: #{$darkthemelightprimary};
 
+  // ─── Override design tokens for dark theme ────────────────────────────────
+  --bg: #{$darkbackground};
+  --surface: #{$darkcardbg};
+  --border: #{$darkborderColor};
+  --border-soft: #{$darkformborderColor};
+
+  --text-900: #f8fafc;
+  --text-600: #94a3b8;
+  --text-400: #7c8fac;
+
+  --ink-900: #f8fafc;
+  --ink-700: #cbd5e1;
+  --ink-500: #94a3b8;
+
   background-color: $darkbackground;
   color: #f8fafc;
 

@@ -564,3 +564,66 @@ i-tabler {
     }
   }
 }
+
+:host-context(.dark-theme) {
+  .hierarchy-container {
+    color: #f8fafc;
+  }
+
+  .h-page-title,
+  .h-stat-value,
+  .h-card-title,
+  .h-node-name {
+    color: #f8fafc !important;
+  }
+
+  .h-page-subtitle,
+  .h-stat-label,
+  .h-subtitle,
+  .h-muted,
+  .h-field-label,
+  .h-checklist-empty {
+    color: #94a3b8 !important;
+  }
+
+  .h-stat-card,
+  .h-node-card {
+    background: #18181c;
+    border-color: #242428;
+    box-shadow: none;
+
+    &:hover {
+      background: #202024;
+      border-color: #3b3b44;
+    }
+  }
+
+  .h-children {
+    border-left-color: #2c2c32;
+
+    > .h-node-wrapper {
+      &::before {
+        background: #2c2c32;
+      }
+      &::after {
+        background: #18181c;
+        border-color: #2c2c32;
+      }
+    }
+  }
+
+  .h-emp-checklist {
+    background: #121214;
+    border-color: #242428;
+  }
+
+  .h-emp-item:hover {
+    background: #202024;
+  }
+
+  .h-card-header,
+  .h-form-actions {
+    border-bottom-color: #242428;
+    border-top-color: #242428;
+  }
+}

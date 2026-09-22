@@ -186,3 +186,58 @@
   width: 12px;
   height: 12px;
 }
+
+:host-context(.dark-theme) {
+  .whatsapp-voice-player {
+    &.my-voice {
+      background: #182235;
+      border-color: #2a3b5c;
+
+      .voice-play-btn {
+        background: #6366f1;
+        color: #ffffff;
+      }
+      .waveform-bar {
+        background-color: #3b4252;
+        &.played {
+          background-color: #818cf8;
+        }
+      }
+      .voice-time {
+        color: #a5b4fc;
+      }
+      .speed-badge-btn {
+        background: #202b42;
+        color: #a5b4fc;
+        border-color: #314163;
+      }
+    }
+
+    &:not(.my-voice) {
+      background: #18181c;
+      border-color: #242428;
+
+      .voice-play-btn {
+        background: #38bdf8;
+        color: #0f172a;
+      }
+      .waveform-bar {
+        background-color: #2c2c32;
+        &.played {
+          background-color: #38bdf8;
+        }
+      }
+      .voice-time {
+        color: #cbd5e1;
+      }
+      .speed-badge-btn {
+        background: #202024;
+        color: #cbd5e1;
+        border-color: #2c2c32;
+      }
+      .voice-mic-indicator {
+        color: #94a3b8;
+      }
+    }
+  }
+}

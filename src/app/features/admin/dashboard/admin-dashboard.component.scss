@@ -1123,3 +1123,79 @@
     }
   }
 }
+
+:host-context(.dark-theme) {
+  .admin-dashboard {
+    background-color: var(--dark-background, #0c0c0e);
+    color: #f8fafc;
+
+    .dashboard-title,
+    .card-heading,
+    .op-card .card-value,
+    .list-row .item-title,
+    .list-row .item-amount {
+      color: #f8fafc;
+    }
+
+    .section-label .section-title,
+    .op-card .card-label,
+    .list-row .item-sub,
+    .status-row .stats,
+    .status-row .label,
+    .heatmap-grid .hm-header,
+    .heatmap-grid .hm-row .hm-label {
+      color: #94a3b8;
+    }
+
+    .op-card {
+      background: var(--dark-cardbg, #18181c);
+      border-color: var(--dark-borderColor, #242428);
+      box-shadow: none;
+
+      &:hover {
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    .list-row {
+      border-bottom-color: var(--dark-borderColor, #242428);
+
+      .rank-badge {
+        background: #202024;
+        color: #cbd5e1;
+
+        &.rank-1 {
+          background: #3b2d14;
+          color: #f59e0b;
+        }
+        &.rank-2 {
+          background: #1e293b;
+          color: #94a3b8;
+        }
+        &.rank-3 {
+          background: #3b1d14;
+          color: #f97316;
+        }
+      }
+    }
+
+    .status-row .bar-container {
+      background: #242428;
+    }
+
+    .dispute-card {
+      background: #18181c;
+      border-color: #242428;
+
+      .btn-dispute-view {
+        background: #202024;
+        border-color: #2c2c32;
+        color: #f8fafc;
+
+        &:hover {
+          background: #2c2c32;
+        }
+      }
+    }
+  }
+}

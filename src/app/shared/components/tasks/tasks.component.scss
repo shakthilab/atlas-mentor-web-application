@@ -1479,6 +1479,12 @@ table {
       }
     }
 
+    .drawer-task-title,
+    .create-task-heading,
+    .create-task-form {
+      color: #f8fafc !important;
+    }
+
     .comment-content-bubble {
       background-color: var(--dark-sidebarbg);
       border-color: var(--dark-formborderColor);

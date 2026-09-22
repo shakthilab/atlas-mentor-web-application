@@ -2,7 +2,9 @@
 <!-- Only router without any element -->
 <!-- ============================================================== -->
 <mat-sidenav-container
-  class="mainWrapper blue_theme light-theme"
+  class="mainWrapper blue_theme"
+  [class.dark-theme]="themeService.isDarkMode"
+  [class.light-theme]="!themeService.isDarkMode"
   autosize
   autoFocus
   dir="ltr"

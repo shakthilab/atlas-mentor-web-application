@@ -564,6 +564,74 @@ body.body-loading-lock {
   .loader-text {
     color: #ffffff;
   }
+
+  /* Global Overlay & Panel Dark Theme Overrides */
+  .custom-select-panel,
+  .mat-mdc-select-panel {
+    background-color: #18181c !important;
+    border-color: #2c2c32 !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4) !important;
+
+    .mat-mdc-option {
+      color: #cbd5e1 !important;
+
+      &:hover,
+      &.mat-mdc-option-active {
+        background-color: #202024 !important;
+        color: #38bdf8 !important;
+
+        .mdc-list-item__primary-text {
+          color: #38bdf8 !important;
+        }
+      }
+
+      &.mdc-list-item--selected {
+        background-color: #2563eb !important;
+        color: #ffffff !important;
+
+        .mdc-list-item__primary-text {
+          color: #ffffff !important;
+        }
+      }
+    }
+  }
+
+  .mat-mdc-dialog-container .mdc-dialog__surface {
+    background-color: #18181c !important;
+    color: #f8fafc !important;
+    border: 1px solid #242428 !important;
+  }
+
+  .mat-mdc-menu-panel {
+    background-color: #18181c !important;
+    border: 1px solid #242428 !important;
+
+    .mat-mdc-menu-item {
+      color: #e2e8f0 !important;
+
+      &:hover {
+        background-color: #202024 !important;
+      }
+    }
+  }
+
+  .mat-datepicker-content {
+    background-color: #18181c !important;
+    color: #f8fafc !important;
+    border: 1px solid #242428 !important;
+
+    .mat-calendar-body-cell-content {
+      color: #e2e8f0 !important;
+    }
+    .mat-calendar-table-header th {
+      color: #94a3b8 !important;
+    }
+    .mat-calendar-next-button,
+    .mat-calendar-previous-button,
+    .mat-calendar-period-button {
+      color: #f8fafc !important;
+    }
+  }
 }
 
 /* Ensure full-screen modal overlays sit on top of Angular Material mat-sidenav */

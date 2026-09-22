@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'app-blank',
@@ -6,5 +7,5 @@ import { Component } from '@angular/core';
   styleUrls: [],
 })
 export class BlankComponent {
-  constructor() {}
+  constructor(public themeService: ThemeService) {}
 }

@@ -6,6 +6,7 @@ import { Router, NavigationEnd } from '@angular/router';
 import { MatSidenav } from '@angular/material/sidenav';
 import { AuthService } from '../../core/services/auth.service';
 import { NavService } from '../../core/services/nav.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { navItems } from './sidebar/sidebar-data';
 
 const MOBILE_VIEW = 'screen and (max-width: 768px)';
@@ -39,6 +40,7 @@ export class FullComponent implements OnInit, OnDestroy {
     private breakpointObserver: BreakpointObserver,
     private authService: AuthService,
     private navService: NavService,
+    public themeService: ThemeService,
     private router: Router
   ) {
     this.htmlElement = document.querySelector('html')!;

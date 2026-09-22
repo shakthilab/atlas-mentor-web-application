@@ -221,3 +221,39 @@
     padding: 16px 18px;
   }
 }
+
+:host-context(.dark-theme) {
+  .workspace-layout {
+    background-color: var(--dark-background, #0c0c0e);
+  }
+
+  .tree-sidebar-panel,
+  .workspace-header {
+    background-color: #121214;
+    border-color: #242428;
+  }
+
+  .workspace-header-title {
+    color: #f8fafc;
+  }
+
+  .nav-tab {
+    color: #94a3b8;
+
+    &:hover,
+    &.active {
+      color: #38bdf8;
+      border-bottom-color: #38bdf8;
+    }
+  }
+
+  .tree-toggle-mobile-btn {
+    background-color: #18181c;
+    border-color: #2c2c32;
+    color: #38bdf8;
+
+    &:hover {
+      background-color: #202024;
+    }
+  }
+}

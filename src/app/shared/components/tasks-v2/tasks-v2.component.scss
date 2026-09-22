@@ -1198,3 +1198,155 @@
     }
   }
 }
+
+:host-context(.dark-theme) {
+  :host {
+    background-color: var(--dark-background, #0c0c0e);
+    color: #f8fafc;
+  }
+
+  .toolbar {
+    background: #121214;
+    border-bottom-color: #242428;
+  }
+
+  .search-box {
+    background-color: #18181c;
+    border-color: #2c2c32;
+
+    input {
+      color: #f8fafc;
+      &::placeholder {
+        color: #7c8fac;
+      }
+    }
+  }
+
+  .filter-btn {
+    background: #18181c;
+    border-color: #2c2c32;
+    color: #cbd5e1;
+
+    &:hover {
+      background: #202024;
+      border-color: #3b3b44;
+    }
+  }
+
+  .view-tabs {
+    background: #121214;
+    border-bottom-color: #242428;
+  }
+
+  .tab-btn {
+    color: #94a3b8;
+
+    &:hover {
+      color: #f8fafc;
+    }
+
+    &.active {
+      color: #38bdf8;
+      border-bottom-color: #38bdf8;
+    }
+  }
+
+  .content-area {
+    background: #0c0c0e;
+  }
+
+  .list-view,
+  .board-column,
+  .calendar-view,
+  .timeline-view,
+  .timeline-left-panel {
+    background: #18181c;
+    border-color: #242428;
+  }
+
+  .group-header,
+  .board-column-header {
+    background: #18181c;
+    border-bottom-color: #242428;
+  }
+
+  .task-list-item {
+    border-bottom-color: #202024;
+
+    &:hover {
+      background: #202024;
+    }
+  }
+
+  .board-card,
+  .provisional-card {
+    background: #1e2530;
+    border-color: #2c2c32;
+
+    &:hover {
+      border-color: #3b3b44;
+    }
+  }
+
+  .task-title,
+  .card-title,
+  .tl-task-title,
+  .calendar-header h3,
+  .day-num {
+    color: #f8fafc !important;
+  }
+
+  .task-id,
+  .group-count,
+  .tag,
+  .card-subtask-count,
+  .col-due,
+  .card-icons .icon-btn-outline {
+    color: #94a3b8 !important;
+  }
+
+  .calendar-day {
+    border-color: #242428;
+
+    &.other-month {
+      background: #121214;
+      .day-num {
+        color: #475569 !important;
+      }
+    }
+  }
+
+  .calendar-grid {
+    border-color: #242428;
+  }
+
+  .timeline-right-panel {
+    background: #0c0c0e;
+  }
+
+  .tl-header,
+  .tl-task-row,
+  .tl-grid-header {
+    border-bottom-color: #242428;
+  }
+
+  .task-drawer,
+  .drawer-content {
+    background-color: #18181c !important;
+    color: #f8fafc !important;
+
+    h2, h3, h4, span, label, p {
+      color: #f8fafc !important;
+    }
+
+    .text-muted {
+      color: #94a3b8 !important;
+    }
+
+    input, textarea, select {
+      background: #121214 !important;
+      border-color: #2c2c32 !important;
+      color: #f8fafc !important;
+    }
+  }
+}
