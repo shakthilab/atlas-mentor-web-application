@@ -212,6 +212,10 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
       box-shadow: 0 4px 12px rgba(0,0,0,0.05);
       border: 2px solid #ffffff;
       flex-shrink: 0;
+      @media (max-width: 480px) {
+        width: 48px; height: 48px;
+        img { width: 48px; height: 48px; }
+      }
     }
 
     .dialog-scroll-content {
@@ -254,8 +258,9 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
     .m-b-0 { margin-bottom: 0; } .m-b-4 { margin-bottom: 4px; } .m-b-8 { margin-bottom: 8px; } .m-b-12 { margin-bottom: 12px; }
     .m-r-4 { margin-right: 4px; } .m-r-6 { margin-right: 6px; } .m-r-8 { margin-right: 8px; } .m-r-10 { margin-right: 10px; } .m-r-16 { margin-right: 16px; }
     .p-0 { padding: 0 !important; } .m-0 { margin: 0 !important; }
-    .p-24 { padding: 24px; } .p-b-16 { padding-bottom: 16px; }
-    .p-t-20 { padding-top: 20px; } .p-x-24 { padding-left: 24px; padding-right: 24px; }
+    .p-24 { padding: 24px; @media (max-width: 480px) { padding: 16px; } }
+    .p-b-16 { padding-bottom: 16px; }
+    .p-t-20 { padding-top: 20px; } .p-x-24 { padding-left: 24px; padding-right: 24px; @media (max-width: 480px) { padding-left: 16px; padding-right: 16px; } }
     .p-y-16 { padding-top: 16px; padding-bottom: 16px; }
     .text-primary { color: var(--brand-primary) !important; } .object-cover { object-fit: cover; }
     .f-s-12 { font-size: 12px; } .f-s-18 { font-size: 18px; }

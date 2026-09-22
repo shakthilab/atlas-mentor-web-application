@@ -290,8 +290,9 @@ import { UniversityRatesSectionComponent } from '../../university-rates/universi
     .m-r-10 { margin-right: 10px; } .m-r-16 { margin-right: 16px; }
     .m-t-6 { margin-top: 6px; } .m-b-0 { margin-bottom: 0; } .m-b-4 { margin-bottom: 4px; }
     .p-0 { padding: 0 !important; } .m-0 { margin: 0 !important; }
-    .p-24 { padding: 24px; } .p-b-16 { padding-bottom: 16px; }
-    .p-t-20 { padding-top: 20px; } .p-x-24 { padding-left: 24px; padding-right: 24px; }
+    .p-24 { padding: 24px; @media (max-width: 480px) { padding: 16px; } }
+    .p-b-16 { padding-bottom: 16px; }
+    .p-t-20 { padding-top: 20px; } .p-x-24 { padding-left: 24px; padding-right: 24px; @media (max-width: 480px) { padding-left: 16px; padding-right: 16px; } }
     .p-y-16 { padding-top: 16px; padding-bottom: 16px; }
     .f-s-12 { font-size: 12px; } .f-s-18 { font-size: 18px; }
     .f-w-600 { font-weight: 600; } .f-w-700 { font-weight: 700; }

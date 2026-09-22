@@ -329,8 +329,9 @@ import { CurrencyOption, mapApiCurrenciesToOptions, mapMobileCountryCodesToCurre
     .rate-row { padding: 12px; border: 1px solid rgba(0,0,0,0.08); border-radius: 8px; background: rgba(0,0,0,0.015); }
 
     .phone-input-group {
-      display: flex; gap: 10px;
-      .mcc-select { width: 120px; flex-shrink: 0; }
+      display: flex; flex-wrap: wrap; gap: 10px;
+      .mcc-select { width: 120px; flex-shrink: 0; @media (max-width: 480px) { width: 100%; } }
+      .phone-number { flex: 1 1 160px; min-width: 160px; @media (max-width: 480px) { min-width: 100%; } }
     }
 
     .role-filter { width: 120px; }

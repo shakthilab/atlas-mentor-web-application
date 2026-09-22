@@ -331,6 +331,8 @@ import { CurrencyOption, mapApiCurrenciesToOptions, mapMobileCountryCodesToCurre
       flex-direction: column;
       max-height: 90vh;
       box-sizing: border-box;
+      background-color: var(--mat-dialog-container-color, #ffffff);
+      color: var(--mat-dialog-container-text-color, #1e293b);
     }
 
     .header-container { flex-shrink: 0; }
@@ -358,8 +360,9 @@ import { CurrencyOption, mapApiCurrenciesToOptions, mapMobileCountryCodesToCurre
     .rate-row { padding: 12px; border: 1px solid rgba(0,0,0,0.08); border-radius: 8px; background: rgba(0,0,0,0.015); }
 
     .phone-input-group {
-      display: flex; gap: 10px;
-      .mcc-select { width: 120px; flex-shrink: 0; }
+      display: flex; flex-wrap: wrap; gap: 12px;
+      .mcc-select { width: 130px; flex-shrink: 0; @media (max-width: 480px) { width: 100%; } }
+      .phone-number { flex: 1 1 160px; min-width: 160px; @media (max-width: 480px) { min-width: 100%; } }
     }
 
     .text-danger { color: #ef4444 !important; font-weight: 700; }
@@ -399,7 +402,6 @@ import { CurrencyOption, mapApiCurrenciesToOptions, mapMobileCountryCodesToCurre
       .stepper-content { max-height: calc(100vh - 100px); }
       .p-x-24 { padding-left: 14px; padding-right: 14px; }
       .p-24 { padding: 14px; }
-      .phone-input-group { .mcc-select { width: 105px; } }
     }
 
     :host-context(.dark-theme) {
