@@ -65,12 +65,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.filteredNavItems = this.getNavItemsForCurrentUser();
     this.settingsItem = this.filteredNavItems.find(item => item.displayName === 'nav.settings') || null;
     this.normalNavItems = this.filteredNavItems.filter(item => item.displayName !== 'nav.settings');
-
-    this.sub.add(
-      this.navService.closeNavRequest$.subscribe(() => {
-        this.closeSidebar.emit();
-      })
-    );
   }
 
   ngOnDestroy(): void {
