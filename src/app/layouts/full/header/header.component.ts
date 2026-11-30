@@ -14,7 +14,9 @@ import { filter } from 'rxjs/operators';
 import { ThemeService } from '../../../core/services/theme.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
+import { LoadingService } from '../../../core/services/loading.service';
 import { navItems } from '../sidebar/sidebar-data';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-header',
@@ -33,6 +35,7 @@ export class HeaderComponent implements OnDestroy {
   currentUser: any = null;
   screenTitleKey = '';
   screenTitleFallback = '';
+  isLoading$: Observable<boolean>;
   private routerSubscription: Subscription = Subscription.EMPTY;
 
   get languages() {
@@ -82,9 +85,11 @@ export class HeaderComponent implements OnDestroy {
     public themeService: ThemeService,
     private languageService: LanguageService,
     public authService: AuthService,
+    public loadingService: LoadingService,
     private router: Router,
     private activatedRoute: ActivatedRoute,
   ) {
+    this.isLoading$ = this.loadingService.isLoading$;
     this.authService.currentUser$.pipe(takeUntilDestroyed()).subscribe(user => {
       this.currentUser = user;
     });

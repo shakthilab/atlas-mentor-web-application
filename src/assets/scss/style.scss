@@ -429,11 +429,26 @@ body.theme-transitioning * {
   }
 }
 
-// Layout adjustments to align shared web footer to bottom
 .contentWrapper {
   display: flex !important;
   flex-direction: column !important;
   min-height: 100vh !important;
+}
+
+// Smooth Page Route Transition
+.pageWrapper {
+  animation: pageViewFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pageViewFadeIn {
+  from {
+    opacity: 0.85;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 // Slide-over Right Drawer Dialog Style

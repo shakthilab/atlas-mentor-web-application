@@ -1,4 +1,7 @@
 <mat-toolbar class="topbar">
+  <!-- Top Progress Bar (YouTube/GitHub style smooth loading indicator) -->
+  <div *ngIf="isLoading$ | async" class="top-loading-bar"></div>
+
   <!-- Sidebar Toggle -->
   <button mat-icon-button (click)="toggleMobileNav.emit()">
     <i-tabler name="menu-2" class="icon-20 d-flex"></i-tabler>

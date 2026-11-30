@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -7,25 +7,52 @@ import { BehaviorSubject } from 'rxjs';
 export class LoadingService {
   private activeRequests = 0;
   private loadingSubject = new BehaviorSubject<boolean>(false);
-  isLoading$ = this.loadingSubject.asObservable();
+  private overlaySubject = new BehaviorSubject<boolean>(false);
+  private overlayTimer: any = null;
+
+  isLoading$: Observable<boolean> = this.loadingSubject.asObservable();
+  showOverlay$: Observable<boolean> = this.overlaySubject.asObservable();
 
   show(): void {
     this.activeRequests++;
-    // Defer emission to the next microtask to avoid NG0100
-    // ExpressionChangedAfterItHasBeenCheckedError when called during change detection.
-    Promise.resolve().then(() => this.loadingSubject.next(true));
+    Promise.resolve().then(() => {
+      this.loadingSubject.next(true);
+
+      if (!this.overlayTimer) {
+        // Show full blocking overlay only if loading takes longer than 250ms
+        this.overlayTimer = setTimeout(() => {
+          if (this.activeRequests > 0) {
+            this.overlaySubject.next(true);
+          }
+        }, 250);
+      }
+    });
   }
 
   hide(): void {
     this.activeRequests--;
     if (this.activeRequests <= 0) {
       this.activeRequests = 0;
-      Promise.resolve().then(() => this.loadingSubject.next(false));
+      if (this.overlayTimer) {
+        clearTimeout(this.overlayTimer);
+        this.overlayTimer = null;
+      }
+      Promise.resolve().then(() => {
+        this.loadingSubject.next(false);
+        this.overlaySubject.next(false);
+      });
     }
   }
 
   forceHide(): void {
     this.activeRequests = 0;
-    Promise.resolve().then(() => this.loadingSubject.next(false));
+    if (this.overlayTimer) {
+      clearTimeout(this.overlayTimer);
+      this.overlayTimer = null;
+    }
+    Promise.resolve().then(() => {
+      this.loadingSubject.next(false);
+      this.overlaySubject.next(false);
+    });
   }
 }
