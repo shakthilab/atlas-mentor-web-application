@@ -222,3 +222,68 @@
 .text-right {
   text-align: right;
 }
+
+:host-context(.dark-theme) {
+  .assignments-container {
+    background-color: #121214;
+  }
+
+  .assignments-header {
+    .section-title { color: #f8fafc; }
+    .section-subtitle { color: #94a3b8; }
+  }
+
+  .form-card, .list-card {
+    background-color: #18181b;
+    border-color: #27272a;
+
+    .card-title {
+      color: #f8fafc;
+    }
+  }
+
+  .form-group label {
+    color: #cbd5e1;
+  }
+
+  .form-input, .form-select {
+    background-color: #27272a;
+    border-color: #3f3f46;
+    color: #f8fafc;
+  }
+
+  .scope-toggle-group {
+    background-color: #27272a;
+
+    .scope-btn {
+      color: #94a3b8;
+
+      &.active {
+        background-color: #3f3f46;
+        color: #60a5fa;
+      }
+    }
+  }
+
+  .premium-table {
+    th {
+      background-color: #27272a;
+      border-bottom-color: #3f3f46;
+      color: #cbd5e1;
+    }
+
+    td {
+      border-bottom-color: #27272a;
+      color: #cbd5e1;
+    }
+
+    tbody tr:hover {
+      background-color: #27272a;
+    }
+  }
+
+  .target-chip {
+    background-color: #27272a;
+    color: #cbd5e1;
+  }
+}

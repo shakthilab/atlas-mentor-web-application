@@ -133,6 +133,65 @@ app-sidebar {
       &:hover:not(.activeMenu) {
         background-color: #f8fafc !important;
         color: $primary !important;
+
+        .hide-menu,
+        .mdc-list-item__primary-text {
+          color: $primary !important;
+        }
+
+        .mat-mdc-list-item-icon,
+        .mdc-list-item__start,
+        .routeIcon,
+        i-tabler {
+          color: $primary !important;
+        }
+      }
+
+      .dark-theme & {
+        color: #cbd5e1 !important;
+
+        .hide-menu,
+        .mdc-list-item__primary-text {
+          color: #cbd5e1 !important;
+        }
+
+        .mat-mdc-list-item-icon,
+        .mdc-list-item__start,
+        .routeIcon,
+        i-tabler {
+          color: #94a3b8 !important;
+        }
+
+        &:hover:not(.activeMenu) {
+          background-color: #202024 !important;
+          color: #38bdf8 !important;
+
+          .hide-menu,
+          .mdc-list-item__primary-text {
+            color: #38bdf8 !important;
+          }
+
+          .mat-mdc-list-item-icon,
+          .mdc-list-item__start,
+          .routeIcon,
+          i-tabler {
+            color: #38bdf8 !important;
+          }
+        }
+
+        &.activeMenu {
+          background-color: $primary !important;
+          color: #ffffff !important;
+
+          .hide-menu,
+          .mdc-list-item__primary-text,
+          .mat-mdc-list-item-icon,
+          .mdc-list-item__start,
+          .routeIcon,
+          i-tabler {
+            color: #ffffff !important;
+          }
+        }
       }
 
       &.twoline {

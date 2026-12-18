@@ -14,14 +14,83 @@ import { TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-referrals',
   template: `
-    <div class="page-head">
-      <div>
-        <div class="eyebrow">Organization</div>
-        <h1 class="page-title">Referrals Directory</h1>
-        <p class="page-sub">Manage partners, influencers, and track conversion metrics.</p>
+    <div class="referrals-page-container">
+      <!-- Page Header -->
+      <div class="page-head m-b-20">
+        <div>
+          <div class="eyebrow">Organization</div>
+          <h1 class="page-title">Referrals Directory</h1>
+          <p class="page-sub">Manage partners, influencers, and track conversion metrics.</p>
+        </div>
       </div>
-    </div>
-    <div class="table-container">
+
+      <!-- KPI Summary Bar -->
+      <div class="kpi-grid m-b-24">
+        <!-- Card 1: Total Referral Partners -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Referral Partners</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-dark">{{ totalReferralsCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-primary text-primary">
+              <i-tabler name="share" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-primary f-w-600">Active influencers</span> & partners
+          </div>
+        </div>
+
+        <!-- Card 2: Active Channels -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Active Channels</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-success">{{ activeReferralsCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-success text-success">
+              <i-tabler name="circle-check" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-success f-w-600">Active status</span> partners
+          </div>
+        </div>
+
+        <!-- Card 3: Generated Leads -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Referred Leads</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-indigo">{{ totalReferredLeadsCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-indigo text-indigo">
+              <i-tabler name="users-group" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-indigo f-w-600">Total volume</span> driven
+          </div>
+        </div>
+
+        <!-- Card 4: Converted Students -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Converted Registrations</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-warning">{{ totalReferredRegisteredCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-warning text-warning">
+              <i-tabler name="user-check" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-warning f-w-600">Enrolled conversions</span>
+          </div>
+        </div>
+      </div>
+
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
           <mat-card-title>
@@ -188,13 +257,76 @@ import { TranslateService } from '@ngx-translate/core';
     </button>
   `,
   styles: [`
-    .page-head {
-      padding: 24px 28px 0;
+    :host {
+      display: block;
+      width: 100%;
+    }
+    .referrals-page-container {
+      padding: 24px 28px 48px;
       max-width: 1680px;
       margin: 0 auto;
-      @media (max-width: 1200px) { padding: 20px 20px 0; }
-      @media (max-width: 768px) { padding: 16px 14px 0; }
-      @media (max-width: 480px) { padding: 12px 10px 0; }
+      box-sizing: border-box;
+
+      @media (max-width: 1200px) {
+        padding: 20px 20px 40px;
+      }
+
+      @media (max-width: 768px) {
+        padding: 16px 14px calc(84px + env(safe-area-inset-bottom, 0px));
+      }
+
+      @media (max-width: 480px) {
+        padding: 12px 10px calc(80px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      @media (max-width: 1100px) {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      @media (max-width: 576px) {
+        grid-template-columns: 1fr;
+      }
+    }
+    .kpi-card {
+      background: var(--mat-card-background-color, #ffffff);
+      border-radius: 12px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+      }
+    }
+    .kpi-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bg-light-primary { background-color: rgba(93, 135, 254, 0.12); }
+    .bg-light-success { background-color: rgba(19, 222, 185, 0.12); }
+    .bg-light-indigo { background-color: rgba(99, 102, 241, 0.12); }
+    .bg-light-warning { background-color: rgba(255, 174, 31, 0.12); }
+
+    .text-primary { color: #5d87ff !important; }
+    .text-success { color: #13deb9 !important; }
+    .text-indigo { color: #6366f1 !important; }
+    .text-warning { color: #ffae1f !important; }
+
+    :host-context(.dark-theme) {
+      .kpi-card {
+        background: #1e293b;
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+      .kpi-value { color: #f8fafc !important; }
+    }
+
+    .page-head {
       .page-title {
         font-size: clamp(20px, 2.2vw, 28px);
         font-weight: 800;
@@ -212,15 +344,6 @@ import { TranslateService } from '@ngx-translate/core';
         letter-spacing: 1.2px;
         margin-bottom: 4px;
       }
-    }
-    .table-container {
-      padding: 20px 28px 48px;
-      max-width: 1680px;
-      margin: 0 auto;
-      box-sizing: border-box;
-      @media (max-width: 1200px) { padding: 16px 20px 40px; }
-      @media (max-width: 768px) { padding: 14px 14px calc(84px + env(safe-area-inset-bottom, 0px)); }
-      @media (max-width: 480px) { padding: 10px 10px calc(80px + env(safe-area-inset-bottom, 0px)); }
     }
     mat-card-header {
       @media (max-width: 768px) {
@@ -401,6 +524,22 @@ export class ReferralsComponent implements OnInit, AfterViewInit {
   pageSize = 10;
   currentPage = 0;
   isLoading = false;
+
+  get totalReferralsCount(): number {
+    return this.totalElements || this.referrals?.length || 0;
+  }
+
+  get activeReferralsCount(): number {
+    return this.referrals ? this.referrals.filter(r => (r.status || 'ACTIVE').toUpperCase() === 'ACTIVE').length : 0;
+  }
+
+  get totalReferredLeadsCount(): number {
+    return this.referrals ? this.referrals.reduce((acc, r) => acc + (r.userCounts?.leadsCount || r.leadsCount || 0), 0) : 0;
+  }
+
+  get totalReferredRegisteredCount(): number {
+    return this.referrals ? this.referrals.reduce((acc, r) => acc + (r.userCounts?.registeredCount || r.registeredCount || 0), 0) : 0;
+  }
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 

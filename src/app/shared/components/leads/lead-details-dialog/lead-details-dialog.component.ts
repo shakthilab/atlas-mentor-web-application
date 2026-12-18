@@ -15,6 +15,8 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { LeadService } from '../../../../core/services/lead.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ConfirmDialogComponent } from '../../confirm-dialog/confirm-dialog.component';
+import { ConversionDisputeDialogComponent } from '../conversion-dispute-dialog/conversion-dispute-dialog.component';
+import { ConversionActivity, ConversionTimelineComponent } from '../conversion-timeline/conversion-timeline.component';
 
 @Component({
   selector: 'app-lead-details-dialog',
@@ -29,239 +31,271 @@ import { ConfirmDialogComponent } from '../../confirm-dialog/confirm-dialog.comp
     MatMenuModule,
     MatProgressSpinnerModule,
     TablerIconsModule,
-    DocumentViewDialogComponent
+    DocumentViewDialogComponent,
+    ConversionTimelineComponent
   ],
   template: `
-    <div class="dialog-container p-24">
-      <div class="d-flex align-items-center justify-content-between m-b-24">
+    <div class="dialog-container p-20 d-flex flex-column" style="max-height: 85vh; overflow: hidden; box-sizing: border-box;">
+      <!-- Sticky Dialog Header -->
+      <div class="d-flex align-items-center justify-content-between m-b-16 flex-shrink-0">
         <h2 class="mat-headline-6 f-w-600 m-b-0">Lead Details</h2>
         <button mat-icon-button (click)="closeDialog()" class="text-muted" type="button" style="border: none; background: transparent; cursor: pointer;">
           <i-tabler name="x" class="icon-20"></i-tabler>
         </button>
       </div>
 
-      <!-- Loading Spinner -->
-      <div *ngIf="loading" class="d-flex justify-content-center align-items-center p-32">
-        <mat-spinner diameter="40" strokeWidth="4"></mat-spinner>
-      </div>
+      <!-- Scrollable Middle Content -->
+      <div class="dialog-scrollable-body flex-1 p-r-4" style="overflow-y: auto;">
+        <!-- Loading Spinner -->
+        <div *ngIf="loading" class="d-flex justify-content-center align-items-center p-32">
+          <mat-spinner diameter="40" strokeWidth="4"></mat-spinner>
+        </div>
 
-      <div *ngIf="!loading && fullLead">
-        <div class="profile-header d-flex align-items-center m-b-24">
-          <img [src]="fullLead.avatar || '/assets/images/profile/user-1.jpg'" class="rounded-circle m-r-16 object-cover avatar-animated" width="64" height="64" />
-          <div>
-            <h3 class="mat-subtitle-1 f-w-600 m-b-4 f-s-18">{{ fullLead.fullName || fullLead.name || leadData.name }}</h3>
-            <span class="f-s-14 text-muted d-block">{{ fullLead.courseName || fullLead.major || 'N/A' }}</span>
-            <span class="status-badge m-t-8" [ngClass]="statusClass">
-              {{ getStatusDisplayName(fullLead.status) }}
-            </span>
+        <div *ngIf="!loading && fullLead">
+          <div class="profile-header d-flex align-items-center m-b-20">
+            <img [src]="fullLead.avatar || '/assets/images/profile/user-1.jpg'" class="rounded-circle m-r-16 object-cover avatar-animated" width="60" height="60" />
+            <div>
+              <h3 class="mat-subtitle-1 f-w-600 m-b-4 f-s-18">{{ fullLead.fullName || fullLead.name || leadData.name }}</h3>
+              <span class="f-s-14 text-muted d-block m-b-4">{{ fullLead.courseName || fullLead.major || 'N/A' }}</span>
+              <span class="status-badge" [ngClass]="statusClass">
+                {{ getStatusDisplayName(fullLead.status) }}
+              </span>
+            </div>
           </div>
-        </div>
 
-        <!-- Rejection note: only present after Admin rejects a conversion request — the lead is
-             editable again, and this tells the partner what to fix before resubmitting. -->
-        <div *ngIf="fullLead.conversionRejectionReason" class="rejection-note d-flex m-b-20">
-          <i-tabler name="alert-triangle" class="icon-16 m-r-8 flex-shrink-0"></i-tabler>
-          <span><strong>Conversion was rejected:</strong> {{ fullLead.conversionRejectionReason }}</span>
-        </div>
-
-        <mat-tab-group class="custom-tab-group">
-          <!-- TAB 1: Detail -->
-          <mat-tab label="Detail">
-            <div class="details-grid p-t-16">
-              <div class="detail-item">
-                <span class="detail-label">Email Address</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="mail" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.email || 'N/A' }}
-                </span>
+          <!-- Rejection Card inside popup -->
+          <div *ngIf="fullLead.conversionRejectionReason" class="rejection-note-card m-b-20 p-16 rounded-12">
+            <div class="d-flex align-items-start gap-12">
+              <div class="rejection-icon-wrapper flex-shrink-0">
+                <i-tabler name="alert-triangle" class="icon-20"></i-tabler>
               </div>
-              
-              <div class="detail-item">
-                <span class="detail-label">Phone Number</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="phone" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.phone || 'N/A' }}
-                </span>
-              </div>
-
-              <div class="detail-item">
-                <span class="detail-label">Country</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="map-pin" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.countryName || fullLead.country || 'N/A' }}
-                </span>
-              </div>
-
-              <div class="detail-item">
-                <span class="detail-label">University</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="building" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.universityName || fullLead.university || 'N/A' }}
-                </span>
-              </div>
-
-              <div class="detail-item">
-                <span class="detail-label">Course / Major</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="book" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.courseName || fullLead.major || 'N/A' }}
-                </span>
-              </div>
-
-              <div class="detail-item" *ngIf="fullLead.intakePeriod">
-                <span class="detail-label">Intake Period</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="calendar-event" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.intakePeriod }}
-                </span>
-              </div>
-
-              <div class="detail-item">
-                <span class="detail-label">Counsellor</span>
-                <span class="detail-value d-flex align-items-center">
-                  <img *ngIf="fullLead.counsellorAvatar" [src]="fullLead.counsellorAvatar" class="rounded-circle m-r-8 object-cover" width="20" height="20" />
-                  <i-tabler *ngIf="!fullLead.counsellorAvatar" name="user" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.assignedByName || fullLead.counsellor || 'Unassigned' }}
-                </span>
-              </div>
-
-              <div class="detail-item">
-                <span class="detail-label">Added By</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="user-plus" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  <span>{{ fullLead.createdByName || fullLead.addedBy || 'System' }}</span>
-                </span>
-              </div>
-
-              <div class="detail-item" *ngIf="fullLead.createdAt || leadData.leadDate">
-                <span class="detail-label">Joined Date</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="calendar" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ (fullLead.createdAt || leadData.leadDate) | date:'mediumDate' }}
-                </span>
-              </div>
-
-              <div class="detail-item">
-                <span class="detail-label">Source</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="world" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.source || '—' }}
-                </span>
-              </div>
-
-              <div class="detail-item" *ngIf="fullLead.priority">
-                <span class="detail-label">Lead Classification</span>
-                <span class="detail-value d-flex align-items-center">
-                  <span class="priority-badge" [ngClass]="fullLead.priority.toLowerCase()">{{ fullLead.priorityDisplayName || fullLead.priority }}</span>
-                </span>
-              </div>
-
-              <div class="detail-item" *ngIf="fullLead.prioritySubCategory">
-                <span class="detail-label">Priority Subcategory</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="tag" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.prioritySubCategoryDisplayName || fullLead.prioritySubCategory }}
-                </span>
-              </div>
-
-              <div class="detail-item" *ngIf="fullLead.background">
-                <span class="detail-label">Background</span>
-                <span class="detail-value d-flex align-items-center">
-                  <i-tabler name="school" class="icon-16 m-r-8 text-muted"></i-tabler>
-                  {{ fullLead.backgroundDisplayName || fullLead.background }}
-                </span>
+              <div class="flex-1-auto min-w-0">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-8 m-b-4">
+                  <span class="f-s-11 f-w-800 text-uppercase text-danger letter-spacing-1">Conversion Rejected</span>
+                  <span *ngIf="fullLead.conversionState === 'DISPUTED_REJECTION'" class="status-chip disputed">Disputed</span>
+                  <span *ngIf="fullLead.conversionState === 'REJECTION_ACKNOWLEDGED'" class="status-chip acknowledged">Acknowledged</span>
+                </div>
+                <p class="rejection-reason-text m-b-8">
+                  <strong>Reason recorded by Admin:</strong> {{ fullLead.conversionRejectionReason }}
+                </p>
+                <div *ngIf="canRespondToRejection" class="d-flex align-items-center gap-10 m-t-12 flex-wrap">
+                  <button mat-stroked-button class="ack-dialog-btn f-s-13" [disabled]="respondingToRejection" (click)="acknowledgeRejection()">
+                    <i-tabler name="check" class="icon-16 m-r-4"></i-tabler> Acknowledge
+                  </button>
+                  <button mat-flat-button color="warn" class="dispute-dialog-btn f-s-13" [disabled]="respondingToRejection" (click)="disputeRejection()">
+                    <i-tabler name="flag" class="icon-16 m-r-4"></i-tabler> Dispute
+                  </button>
+                </div>
               </div>
             </div>
-          </mat-tab>
+          </div>
 
-          <!-- TAB 2: Academic -->
-          <mat-tab label="Academic">
-            <div class="academic-history-container p-t-16">
-              <div *ngIf="!fullLead.academicHistory || fullLead.academicHistory.length === 0" class="text-center p-24">
-                <i-tabler name="school" class="icon-32 text-muted m-b-12" style="width: 32px; height: 32px;"></i-tabler>
-                <p class="text-muted m-b-0">No academic history records found.</p>
-              </div>
-              
-              <div *ngFor="let acad of fullLead.academicHistory" class="academic-record-card border rounded p-16 m-b-16 bg-white">
-                <div class="d-flex justify-content-between align-items-center m-b-12">
-                  <span class="card-title-text f-w-700 text-dark f-s-14">{{ getQualificationName(acad.qualification) }}</span>
-                  <span class="passing-year-chip f-s-11 f-w-600 border rounded p-x-8 p-y-2 text-muted bg-light" *ngIf="acad.passingYear">
-                    Passed: {{ acad.passingYear }}
+          <mat-tab-group class="custom-tab-group">
+            <!-- TAB 1: Detail -->
+            <mat-tab label="Detail">
+              <div class="details-grid p-t-16">
+                <div class="detail-item">
+                  <span class="detail-label">Email Address</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="mail" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.email || 'N/A' }}
                   </span>
                 </div>
-                <div class="academic-grid">
-                  <div class="academic-item" *ngIf="acad.institutionName">
-                    <span class="detail-label">Institution</span>
-                    <span class="detail-value f-s-13 text-truncate-custom" [title]="acad.institutionName">{{ acad.institutionName }}</span>
+                
+                <div class="detail-item">
+                  <span class="detail-label">Phone Number</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="phone" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.phone || 'N/A' }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <span class="detail-label">Country</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="map-pin" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.countryName || fullLead.country || 'N/A' }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <span class="detail-label">University</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="building" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.universityName || fullLead.university || 'N/A' }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <span class="detail-label">Course / Major</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="book" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.courseName || fullLead.major || 'N/A' }}
+                  </span>
+                </div>
+
+                <div class="detail-item" *ngIf="fullLead.intakePeriod">
+                  <span class="detail-label">Intake Period</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="calendar-event" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.intakePeriod }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <span class="detail-label">Counsellor</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <img *ngIf="fullLead.counsellorAvatar" [src]="fullLead.counsellorAvatar" class="rounded-circle m-r-8 object-cover" width="20" height="20" />
+                    <i-tabler *ngIf="!fullLead.counsellorAvatar" name="user" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.assignedByName || fullLead.counsellor || 'Unassigned' }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <span class="detail-label">Added By</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="user-plus" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    <span>{{ fullLead.createdByName || fullLead.addedBy || 'System' }}</span>
+                  </span>
+                </div>
+
+                <div class="detail-item" *ngIf="fullLead.createdAt || leadData.leadDate">
+                  <span class="detail-label">Joined Date</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="calendar" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ (fullLead.createdAt || leadData.leadDate) | date:'mediumDate' }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <span class="detail-label">Source</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="world" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.source || '—' }}
+                  </span>
+                </div>
+
+                <div class="detail-item" *ngIf="fullLead.priority">
+                  <span class="detail-label">Lead Classification</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <span class="priority-badge" [ngClass]="fullLead.priority.toLowerCase()">{{ fullLead.priorityDisplayName || fullLead.priority }}</span>
+                  </span>
+                </div>
+
+                <div class="detail-item" *ngIf="fullLead.prioritySubCategory">
+                  <span class="detail-label">Priority Subcategory</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="tag" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.prioritySubCategoryDisplayName || fullLead.prioritySubCategory }}
+                  </span>
+                </div>
+
+                <div class="detail-item" *ngIf="fullLead.background">
+                  <span class="detail-label">Background</span>
+                  <span class="detail-value d-flex align-items-center">
+                    <i-tabler name="school" class="icon-16 m-r-8 text-muted"></i-tabler>
+                    {{ fullLead.backgroundDisplayName || fullLead.background }}
+                  </span>
+                </div>
+              </div>
+            </mat-tab>
+
+            <!-- TAB 2: Academic -->
+            <mat-tab label="Academic">
+              <div class="academic-history-container p-t-16">
+                <div *ngIf="!fullLead.academicHistory || fullLead.academicHistory.length === 0" class="text-center p-24">
+                  <i-tabler name="school" class="icon-32 text-muted m-b-12" style="width: 32px; height: 32px;"></i-tabler>
+                  <p class="text-muted m-b-0">No academic history records found.</p>
+                </div>
+                
+                <div *ngFor="let acad of fullLead.academicHistory" class="academic-record-card border rounded p-16 m-b-16 bg-white">
+                  <div class="d-flex justify-content-between align-items-center m-b-12">
+                    <span class="card-title-text f-w-700 text-dark f-s-14">{{ getQualificationName(acad.qualification) }}</span>
+                    <span class="passing-year-chip f-s-11 f-w-600 border rounded p-x-8 p-y-2 text-muted bg-light" *ngIf="acad.passingYear">
+                      Passed: {{ acad.passingYear }}
+                    </span>
                   </div>
-                  <div class="academic-item" *ngIf="acad.boardUniversity">
-                    <span class="detail-label">Board / University</span>
-                    <span class="detail-value f-s-13 text-truncate-custom" [title]="acad.boardUniversity">{{ acad.boardUniversity }}</span>
-                  </div>
-                  <div class="academic-item" *ngIf="acad.stream">
-                    <span class="detail-label">Stream</span>
-                    <span class="detail-value f-s-13">{{ acad.stream }}</span>
-                  </div>
-                  <div class="academic-item" *ngIf="acad.score">
-                    <span class="detail-label">Score / CGPA</span>
-                    <span class="detail-value f-s-13">{{ acad.score }}</span>
+                  <div class="academic-grid">
+                    <div class="academic-item" *ngIf="acad.institutionName">
+                      <span class="detail-label">Institution</span>
+                      <span class="detail-value f-s-13 text-truncate-custom" [title]="acad.institutionName">{{ acad.institutionName }}</span>
+                    </div>
+                    <div class="academic-item" *ngIf="acad.boardUniversity">
+                      <span class="detail-label">Board / University</span>
+                      <span class="detail-value f-s-13 text-truncate-custom" [title]="acad.boardUniversity">{{ acad.boardUniversity }}</span>
+                    </div>
+                    <div class="academic-item" *ngIf="acad.stream">
+                      <span class="detail-label">Stream</span>
+                      <span class="detail-value f-s-13">{{ acad.stream }}</span>
+                    </div>
+                    <div class="academic-item" *ngIf="acad.score">
+                      <span class="detail-label">Score / CGPA</span>
+                      <span class="detail-value f-s-13">{{ acad.score }}</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </mat-tab>
+            </mat-tab>
 
-          <!-- TAB 3: Documents -->
-          <mat-tab label="Documents">
-            <div class="documents-tab-container p-t-16">
-              <div *ngIf="!fullLead.documents || fullLead.documents.length === 0" class="text-center p-24">
-                <i-tabler name="file" class="icon-32 text-muted m-b-12" style="width: 32px; height: 32px;"></i-tabler>
-                <p class="text-muted m-b-0">No uploaded documents found.</p>
-              </div>
+            <!-- TAB 3: Documents -->
+            <mat-tab label="Documents">
+              <div class="documents-tab-container p-t-16">
+                <div *ngIf="!fullLead.documents || fullLead.documents.length === 0" class="text-center p-24">
+                  <i-tabler name="file" class="icon-32 text-muted m-b-12" style="width: 32px; height: 32px;"></i-tabler>
+                  <p class="text-muted m-b-0">No uploaded documents found.</p>
+                </div>
 
-              <div class="row">
-                <div class="col-12 m-b-12" *ngFor="let doc of fullLead.documents">
-                  <div class="d-flex align-items-center justify-content-between p-16 border rounded bg-white doc-item-card">
-                    <div class="d-flex align-items-center overflow-hidden flex-1" style="min-width: 0;">
-                      <div class="doc-icon-wrapper uploaded m-r-12">
-                        <i-tabler name="file-text" class="icon-18 text-primary" style="color: var(--brand-primary) !important;"></i-tabler>
+                <div class="row">
+                  <div class="col-12 m-b-12" *ngFor="let doc of fullLead.documents">
+                    <div class="d-flex align-items-center justify-content-between p-16 border rounded bg-white doc-item-card">
+                      <div class="d-flex align-items-center overflow-hidden flex-1" style="min-width: 0;">
+                        <div class="doc-icon-wrapper uploaded m-r-12">
+                          <i-tabler name="file-text" class="icon-18 text-primary" style="color: var(--brand-primary) !important;"></i-tabler>
+                        </div>
+                        <div class="d-flex flex-column overflow-hidden flex-1" style="min-width: 0;">
+                          <span class="f-s-14 f-w-700 text-dark text-truncate d-block w-100" [title]="getDocDisplayName(doc.documentType)">
+                            {{ getDocDisplayName(doc.documentType) }}
+                          </span>
+                          <span class="f-s-11 text-muted text-truncate d-block w-100" *ngIf="doc.createdAt">
+                            Uploaded: {{ doc.createdAt | date:'mediumDate' }}
+                          </span>
+                        </div>
                       </div>
-                      <div class="d-flex flex-column overflow-hidden flex-1" style="min-width: 0;">
-                        <span class="f-s-14 f-w-700 text-dark text-truncate d-block w-100" [title]="getDocDisplayName(doc.documentType)">
-                          {{ getDocDisplayName(doc.documentType) }}
-                        </span>
-                        <span class="f-s-11 text-muted text-truncate d-block w-100" *ngIf="doc.createdAt">
-                          Uploaded: {{ doc.createdAt | date:'mediumDate' }}
-                        </span>
+                      
+                      <div class="d-flex align-items-center gap-8 flex-shrink-0">
+                        <button mat-icon-button [matMenuTriggerFor]="docMenu" class="icon-btn-action text-muted flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%; min-width: 32px; padding: 0; border: none; background: transparent; cursor: pointer;" type="button">
+                          <i-tabler name="dots-vertical" class="icon-16"></i-tabler>
+                        </button>
+                        <mat-menu #docMenu="matMenu" class="duplicate-menu-panel" xPosition="before">
+                          <button mat-menu-item (click)="viewServerDocument(doc)" [disabled]="!doc.id" type="button">
+                            <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
+                            <span>View</span>
+                          </button>
+                          <button mat-menu-item (click)="downloadServerDocument(doc)" [disabled]="!doc.id" type="button">
+                            <i-tabler name="download" class="icon-16 m-r-8"></i-tabler>
+                            <span>Download</span>
+                          </button>
+                        </mat-menu>
                       </div>
-                    </div>
-                    
-                    <div class="d-flex align-items-center gap-8 flex-shrink-0">
-                      <button mat-icon-button [matMenuTriggerFor]="docMenu" class="icon-btn-action text-muted flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%; min-width: 32px; padding: 0; border: none; background: transparent; cursor: pointer;" type="button">
-                        <i-tabler name="dots-vertical" class="icon-16"></i-tabler>
-                      </button>
-                      <mat-menu #docMenu="matMenu" class="duplicate-menu-panel" xPosition="before">
-                        <button mat-menu-item (click)="viewServerDocument(doc)" [disabled]="!doc.id" type="button">
-                          <i-tabler name="eye" class="icon-16 m-r-8"></i-tabler>
-                          <span>View</span>
-                        </button>
-                        <button mat-menu-item (click)="downloadServerDocument(doc)" [disabled]="!doc.id" type="button">
-                          <i-tabler name="download" class="icon-16 m-r-8"></i-tabler>
-                          <span>Download</span>
-                        </button>
-                      </mat-menu>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </mat-tab>
-        </mat-tab-group>
+            </mat-tab>
+            <!-- Conversion history -->
+            <mat-tab *ngIf="conversionHistory.length > 0" label="Conversion History">
+              <div class="p-t-16">
+                <app-conversion-timeline [history]="conversionHistory"></app-conversion-timeline>
+              </div>
+            </mat-tab>
+          </mat-tab-group>
+        </div>
       </div>
 
-      <div class="d-flex justify-content-end align-items-center gap-12 m-t-24">
-        <button mat-stroked-button (click)="closeDialog()" style="background: transparent; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 16px; cursor: pointer; font-weight: 500;">Close</button>
-        <button *ngIf="canConvertToStudent" mat-flat-button color="primary" (click)="convertToStudent()" style="border-radius: 6px; padding: 6px 16px; font-weight: 600;">
+      <!-- Sticky Footer Actions (Always visible at bottom) -->
+      <div class="d-flex justify-content-end align-items-center gap-12 m-t-16 p-t-12 border-top flex-shrink-0 dialog-footer">
+        <button mat-stroked-button (click)="closeDialog()" style="background: transparent; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 18px; cursor: pointer; font-weight: 500;">Close</button>
+        <button *ngIf="canConvertToStudent" mat-flat-button color="primary" (click)="convertToStudent()" style="border-radius: 6px; padding: 6px 18px; font-weight: 600;">
           <i-tabler name="user-check" class="icon-16 m-r-6"></i-tabler> Convert to Student
         </button>
       </div>
@@ -331,13 +365,58 @@ import { ConfirmDialogComponent } from '../../confirm-dialog/confirm-dialog.comp
       }
     }
 
-    .rejection-note {
-      background: rgba(250, 137, 107, 0.08);
-      border: 1px solid rgba(250, 137, 107, 0.25);
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 13px;
-      color: #b45309;
+    .rejection-note-card {
+      background: linear-gradient(135deg, rgba(254, 242, 242, 0.95), rgba(254, 226, 226, 0.7));
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-left: 5px solid #ef4444;
+      box-shadow: 0 4px 12px -2px rgba(239, 68, 68, 0.08);
+
+      .rejection-icon-wrapper {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: rgba(239, 68, 68, 0.12);
+        color: #dc2626;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .rejection-reason-text {
+        font-size: 13px;
+        color: #7f1d1d;
+        line-height: 1.4;
+      }
+
+      .status-chip {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 10px;
+        text-transform: uppercase;
+        &.disputed { background: rgba(255, 174, 31, 0.15); color: #d97706; }
+        &.acknowledged { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
+      }
+
+      .ack-dialog-btn {
+        background: #ffffff !important;
+        border-color: rgba(220, 38, 38, 0.3) !important;
+        color: #dc2626 !important;
+        font-weight: 600;
+        &:hover { background: rgba(254, 226, 226, 0.5) !important; }
+      }
+
+      .dispute-dialog-btn {
+        background: #ef4444 !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        &:hover { background: #dc2626 !important; }
+      }
+    }
+
+    .dialog-footer {
+      border-top-color: rgba(0, 0, 0, 0.08) !important;
+      background: var(--mat-dialog-container-color, #ffffff);
     }
 
     .priority-badge {
@@ -545,6 +624,8 @@ import { ConfirmDialogComponent } from '../../confirm-dialog/confirm-dialog.comp
 export class LeadDetailsDialogComponent implements OnInit {
   loading = true;
   fullLead: any = null;
+  conversionHistory: ConversionActivity[] = [];
+  respondingToRejection = false;
 
   constructor(
     public dialogRef: MatDialogRef<LeadDetailsDialogComponent>,
@@ -563,6 +644,9 @@ export class LeadDetailsDialogComponent implements OnInit {
         next: (res) => {
           this.fullLead = res.data || res;
           this.loading = false;
+          if (this.fullLead?.conversionState || this.fullLead?.conversionRequestedAt) {
+            this.loadConversionHistory(leadId);
+          }
         },
         error: (err) => {
           console.error('Failed to load lead details:', err);
@@ -600,6 +684,66 @@ export class LeadDetailsDialogComponent implements OnInit {
     return isPartner && (this.fullLead.status || '').toUpperCase() === 'LEAD';
   }
 
+  private loadConversionHistory(leadId: number): void {
+    this.leadService.getConversionHistory(leadId).subscribe({
+      next: (res) => this.conversionHistory = res?.data || [],
+      // History is supplementary — the rest of the dialog still works without it.
+      error: (err) => console.error('Failed to load conversion history:', err)
+    });
+  }
+
+  /** Partner's own lead, rejected by Admin, not yet acknowledged or disputed. */
+  get canRespondToRejection(): boolean {
+    if (!this.fullLead) return false;
+    const role = (this.authService.currentUserValue?.role || '').toUpperCase();
+    return (role === 'REFERRAL' || role === 'COMPANY')
+      && this.fullLead.conversionState === 'REJECTED'
+      && (this.fullLead.status || '').toUpperCase() === 'LEAD';
+  }
+
+  acknowledgeRejection(): void {
+    const leadId = this.fullLead?.id || this.leadData?.id;
+    if (!leadId) return;
+    this.respondingToRejection = true;
+    this.leadService.acknowledgeConversionRejection(leadId).subscribe({
+      next: () => {
+        this.notificationService.showSuccessToast('Rejection acknowledged.', 'Success');
+        this.dialogRef.close('refresh');
+      },
+      error: (err) => {
+        this.respondingToRejection = false;
+        const errorMessage = err.error?.message || err.message || 'Failed to acknowledge rejection.';
+        this.notificationService.showErrorPopup(errorMessage, 'Request Failed', 'Close').subscribe();
+      }
+    });
+  }
+
+  disputeRejection(): void {
+    const leadId = this.fullLead?.id || this.leadData?.id;
+    if (!leadId) return;
+    const dialogRef = this.dialog.open(ConversionDisputeDialogComponent, {
+      width: '480px',
+      maxWidth: '95vw',
+      disableClose: true,
+      data: { leadName: this.fullLead?.fullName || this.leadData?.name, rejectionReason: this.fullLead?.conversionRejectionReason }
+    });
+    dialogRef.afterClosed().subscribe((result: { confirmed: boolean; reason: string } | undefined) => {
+      if (!result?.confirmed) return;
+      this.respondingToRejection = true;
+      this.leadService.disputeConversionRejection(leadId, result.reason).subscribe({
+        next: () => {
+          this.notificationService.showSuccessToast('Rejection disputed — sent back to Admin for re-review.', 'Success');
+          this.dialogRef.close('refresh');
+        },
+        error: (err) => {
+          this.respondingToRejection = false;
+          const errorMessage = err.error?.message || err.message || 'Failed to dispute rejection.';
+          this.notificationService.showErrorPopup(errorMessage, 'Request Failed', 'Close').subscribe();
+        }
+      });
+    });
+  }
+
   convertToStudent(): void {
     const leadId = this.fullLead?.id || this.leadData?.id;
     if (!leadId) return;
@@ -620,7 +764,7 @@ export class LeadDetailsDialogComponent implements OnInit {
         next: () => {
           this.notificationService.showSuccessToast('Submitted for Admin approval.', 'Success');
           if (this.fullLead) this.fullLead.status = 'PENDING_CONVERSION_APPROVAL';
-          this.closeDialog();
+          this.dialogRef.close('refresh');
         },
         error: (err) => {
           const errorMessage = err.error?.message || err.message || 'Failed to submit for conversion.';

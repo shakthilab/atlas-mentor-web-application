@@ -3272,3 +3272,500 @@
   }
 }
 
+:host-context(.dark-theme) {
+  .templates-container {
+    background-color: #121214;
+  }
+
+  .templates-header {
+    .section-title {
+      color: #f8fafc;
+    }
+    .section-subtitle {
+      color: #94a3b8;
+    }
+  }
+
+  .template-card {
+    background-color: #18181b;
+    border-color: #27272a;
+
+    &:hover {
+      border-color: #3f3f46;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .status-indicator-badge {
+      &.active {
+        background-color: rgba(34, 197, 94, 0.2);
+        color: #4ade80;
+      }
+      &.draft {
+        background-color: rgba(249, 115, 22, 0.2);
+        color: #fb923c;
+      }
+    }
+
+    .created-date-label {
+      color: #94a3b8;
+    }
+
+    .template-name {
+      color: #f8fafc;
+    }
+
+    .template-desc {
+      color: #cbd5e1;
+    }
+
+    .card-divider {
+      border-top-color: #27272a;
+    }
+
+    .meta-pill-badge {
+      background-color: #27272a;
+      color: #cbd5e1;
+    }
+
+    .btn-dots-options {
+      color: #94a3b8 !important;
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1) !important;
+        color: #f8fafc !important;
+      }
+    }
+
+    .view-btn {
+      color: #94a3b8 !important;
+      &:hover {
+        color: #f8fafc !important;
+      }
+    }
+  }
+
+  .modal-card, .publish-card, .confirm-card {
+    background-color: #18181b;
+    border: 1px solid #27272a;
+
+    .modal-header {
+      border-bottom-color: #27272a;
+      h3 { color: #f8fafc; }
+    }
+
+    .publish-desc, .confirm-desc {
+      color: #cbd5e1;
+    }
+  }
+
+  .modal-body {
+    background-color: #18181b;
+  }
+
+  .form-group label {
+    color: #cbd5e1;
+  }
+
+  .form-input, .form-select {
+    background-color: #27272a;
+    border-color: #3f3f46;
+    color: #f8fafc;
+  }
+
+  .month-card {
+    background-color: #18181b;
+    border-color: #27272a;
+  }
+
+  .month-header {
+    background-color: #27272a;
+    border-bottom-color: #3f3f46;
+
+    .month-title-input {
+      color: #f8fafc;
+      &:focus {
+        background-color: #18181b;
+        border-color: #3f3f46;
+      }
+    }
+  }
+
+  .day-list {
+    background-color: #18181b;
+  }
+
+  .day-card {
+    background-color: #27272a;
+    border-color: #3f3f46;
+  }
+
+  .clickup-task-item {
+    background-color: #18181b;
+    border-color: #27272a;
+
+    &:hover {
+      border-color: #3b82f6;
+    }
+
+    .task-title {
+      color: #f8fafc;
+    }
+  }
+
+  .clickup-add-task-btn {
+    border-color: #3f3f46;
+    color: #94a3b8;
+  }
+
+  .task-drawer {
+    background-color: #18181b;
+
+    .drawer-header {
+      background-color: #27272a;
+      border-bottom-color: #3f3f46;
+
+      .header-breadcrumb {
+        color: #94a3b8;
+        span:last-child {
+          color: #f8fafc;
+        }
+      }
+    }
+
+    .drawer-body {
+      background-color: #18181b;
+    }
+  }
+
+  /* Redesigned Modal Dark Mode Overrides */
+  .redesigned-role-template-modal {
+    background-color: #18181b !important;
+    border: 1px solid #27272a !important;
+
+    .modal-main-content {
+      background-color: #18181b !important;
+    }
+
+    .modal-header {
+      border-bottom-color: #27272a !important;
+      background-color: #18181b !important;
+
+      .header-left h3 {
+        color: #f8fafc !important;
+      }
+      .header-left .subtitle {
+        color: #94a3b8 !important;
+      }
+      .close-btn {
+        color: #94a3b8 !important;
+        &:hover {
+          color: #f8fafc !important;
+          background: rgba(255, 255, 255, 0.1) !important;
+        }
+      }
+    }
+
+    .modal-body {
+      background-color: #18181b !important;
+    }
+
+    .params-card {
+      background-color: #27272a !important;
+      border-color: #3f3f46 !important;
+
+      .param-group label {
+        color: #cbd5e1 !important;
+      }
+
+      .form-input {
+        background-color: #18181b !important;
+        border-color: #3f3f46 !important;
+        color: #f8fafc !important;
+
+        &::placeholder {
+          color: #71717a !important;
+        }
+      }
+
+      .form-select {
+        background-color: #18181b !important;
+        border-color: #3f3f46 !important;
+        color: #f8fafc !important;
+      }
+
+      .params-summary {
+        color: #94a3b8 !important;
+        border-top-color: #3f3f46 !important;
+      }
+    }
+
+    .template-days-section {
+      .section-header {
+        .header-title-container h4 {
+          color: #f8fafc !important;
+        }
+        .header-title-container .description {
+          color: #94a3b8 !important;
+        }
+        .month-select-wrapper {
+          border-color: #3f3f46 !important;
+          background-color: #27272a !important;
+
+          .month-icon, .month-chevron {
+            color: #94a3b8 !important;
+          }
+
+          .month-header-select {
+            color: #f8fafc !important;
+            background-color: transparent !important;
+
+            option {
+              background-color: #18181b !important;
+              color: #f8fafc !important;
+            }
+          }
+        }
+
+        .select-btn {
+          background-color: #27272a !important;
+          border-color: #3f3f46 !important;
+          color: #cbd5e1 !important;
+
+          &:hover {
+            background-color: #3f3f46 !important;
+          }
+
+          &.active {
+            background-color: rgba(37, 99, 235, 0.2) !important;
+            border-color: #3b82f6 !important;
+            color: #60a5fa !important;
+          }
+        }
+      }
+
+      .calendar-grid-wrapper {
+        .calendar-weekdays {
+          color: #94a3b8 !important;
+          border-bottom-color: #27272a !important;
+        }
+
+        .days-grid {
+          .day-card {
+            background-color: #27272a !important;
+            border-color: #3f3f46 !important;
+
+            &.empty-card {
+              background: transparent !important;
+              border: none !important;
+            }
+
+            &.past-day {
+              background-color: #1a1a1e !important;
+              border-color: #27272a !important;
+              opacity: 0.65 !important;
+
+              .month-label { color: #71717a !important; }
+              .day-number { color: #71717a !important; }
+            }
+
+            &:hover {
+              border-color: #3b82f6 !important;
+              background-color: #1e293b !important;
+            }
+
+            &.active {
+              border-color: #3b82f6 !important;
+              box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
+              background-color: #1e293b !important;
+            }
+
+            &.selected {
+              border-color: #3b82f6 !important;
+              background-color: rgba(59, 130, 246, 0.2) !important;
+            }
+
+            .day-card-header .month-label {
+              color: #94a3b8 !important;
+            }
+
+            .day-card-body .day-number {
+              color: #f8fafc !important;
+            }
+
+            .day-footer {
+              .tasks-count-text {
+                color: #60a5fa !important;
+                &.text-muted { color: #71717a !important; }
+              }
+              .delete-day-hover-btn {
+                color: #f87171 !important;
+                &:hover { background: rgba(239, 68, 68, 0.2) !important; }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    .modal-footer {
+      border-top-color: #27272a !important;
+      background-color: #18181b !important;
+
+      .cancel-btn {
+        color: #94a3b8 !important;
+      }
+    }
+
+    .modal-sidebar-panel {
+      background-color: #18181b !important;
+      border-left-color: #27272a !important;
+
+      .sidebar-header {
+        background-color: #27272a !important;
+        border-bottom-color: #3f3f46 !important;
+
+        h3 { color: #f8fafc !important; }
+        .subtitle { color: #94a3b8 !important; }
+        .close-btn { color: #94a3b8 !important; }
+      }
+
+      .sidebar-body {
+        background-color: #18181b !important;
+
+        .sidebar-task-card {
+          background-color: #27272a !important;
+          border-color: #3f3f46 !important;
+
+          &:hover {
+            border-color: #52525b !important;
+          }
+
+          &.active, &.is-selected {
+            border-color: #3b82f6 !important;
+            background-color: rgba(59, 130, 246, 0.15) !important;
+          }
+
+          .task-info {
+            .task-title { color: #f8fafc !important; }
+            .task-desc { color: #cbd5e1 !important; }
+          }
+
+          .inline-edit-task-card {
+            background-color: #18181b !important;
+            .form-body {
+              .task-title-input, .task-desc-textarea {
+                background-color: #27272a !important;
+                border-color: #3f3f46 !important;
+                color: #f8fafc !important;
+              }
+            }
+            .form-footer {
+              background-color: #27272a !important;
+              border-top-color: #3f3f46 !important;
+
+              .priority-select {
+                background-color: #18181b !important;
+                border-color: #3f3f46 !important;
+                color: #f8fafc !important;
+              }
+            }
+          }
+        }
+
+        .add-task-bottom-trigger {
+          background-color: #27272a !important;
+          border-color: #3f3f46 !important;
+          color: #94a3b8 !important;
+
+          &:hover {
+            background-color: #1e293b !important;
+            color: #60a5fa !important;
+            border-color: #3b82f6 !important;
+          }
+        }
+      }
+
+      .sidebar-footer {
+        background-color: #18181b !important;
+        border-top-color: #27272a !important;
+
+        .duplicate-day-btn {
+          background-color: #27272a !important;
+          border-color: #3f3f46 !important;
+          color: #cbd5e1 !important;
+
+          &:hover {
+            background-color: #3f3f46 !important;
+          }
+        }
+      }
+    }
+  }
+
+  .duplicate-dialog-overlay {
+    background-color: rgba(0, 0, 0, 0.7) !important;
+
+    .duplicate-dialog-card {
+      background-color: #18181b !important;
+      border: 1px solid #27272a !important;
+
+      .dialog-header {
+        border-bottom-color: #27272a !important;
+        h3 { color: #f8fafc !important; }
+        .subtitle { color: #94a3b8 !important; }
+        .close-btn { color: #94a3b8 !important; }
+      }
+
+      .target-month-row {
+        border-bottom-color: #27272a !important;
+        .target-month-label { color: #cbd5e1 !important; }
+        .month-select-wrapper select {
+          background-color: #27272a !important;
+          border-color: #3f3f46 !important;
+          color: #f8fafc !important;
+        }
+      }
+
+      .dialog-toolbar {
+        border-bottom-color: #27272a !important;
+        .link-btn { color: #60a5fa !important; }
+        .selected-badge {
+          background-color: rgba(59, 130, 246, 0.2) !important;
+          color: #60a5fa !important;
+        }
+      }
+
+      .dialog-body {
+        .target-day-item {
+          background-color: #27272a !important;
+          border-color: #3f3f46 !important;
+          color: #f8fafc !important;
+
+          .day-name { color: #f8fafc !important; }
+
+          &.selected {
+            border-color: #3b82f6 !important;
+            background-color: rgba(59, 130, 246, 0.2) !important;
+          }
+
+          &.disabled {
+            background-color: #18181b !important;
+            opacity: 0.5 !important;
+          }
+        }
+      }
+
+      .dialog-footer {
+        border-top-color: #27272a !important;
+        .cancel-btn { color: #94a3b8 !important; }
+      }
+    }
+  }
+
+  ::ng-deep .params-card .param-group mat-select.form-select {
+    .mat-mdc-select-value {
+      color: #f8fafc !important;
+    }
+  }
+}
+
+

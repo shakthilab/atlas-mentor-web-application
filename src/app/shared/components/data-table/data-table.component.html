@@ -79,18 +79,24 @@
     <div class="toolbar-export" *ngIf="exportFileName">
       <button
         type="button"
-        class="export-icon-btn export-icon-btn--excel"
+        class="export-btn export-btn--excel"
         title="Export as Excel"
         aria-label="Export as Excel"
         (click)="exportExcel()"
-      ><i-tabler name="file-type-xls" class="export-icon-btn__icon"></i-tabler></button>
+      >
+        <i-tabler name="file-type-xls" class="export-btn__icon"></i-tabler>
+        <span>XLS</span>
+      </button>
       <button
         type="button"
-        class="export-icon-btn export-icon-btn--pdf"
+        class="export-btn export-btn--pdf"
         title="Export as PDF"
         aria-label="Export as PDF"
         (click)="exportPdf()"
-      ><i-tabler name="file-type-pdf" class="export-icon-btn__icon"></i-tabler></button>
+      >
+        <i-tabler name="file-type-pdf" class="export-btn__icon"></i-tabler>
+        <span>PDF</span>
+      </button>
     </div>
   </div>
 

@@ -337,6 +337,163 @@ body.theme-transitioning * {
     color: #ffffff !important;
   }
 
+  // Hover state for non-active menu items in dark theme
+  .sidebar-list .menu-list-item:hover:not(.activeMenu) {
+    background-color: #202024 !important;
+    color: #38bdf8 !important;
+
+    .hide-menu,
+    .mdc-list-item__primary-text,
+    span {
+      color: #38bdf8 !important;
+    }
+
+    .mat-mdc-list-item-icon,
+    .mdc-list-item__start,
+    .routeIcon,
+    i-tabler {
+      color: #38bdf8 !important;
+    }
+  }
+
+  /* ─── ApexCharts & ECharts Dark Theme Overrides ────────────────────────── */
+  .apexcharts-canvas {
+    .apexcharts-text,
+    .apexcharts-title-text,
+    .apexcharts-subtitle-text,
+    .apexcharts-legend-text,
+    .apexcharts-yaxis-label,
+    .apexcharts-xaxis-label,
+    .apexcharts-datalabel,
+    .apexcharts-data-labels {
+      fill: #cbd5e1 !important;
+      color: #cbd5e1 !important;
+    }
+
+    .apexcharts-gridline,
+    .apexcharts-xaxis-tick,
+    .apexcharts-xcrosshairs,
+    .apexcharts-ycrosshairs {
+      stroke: #2c2c32 !important;
+    }
+
+    .apexcharts-tooltip {
+      background-color: #18181c !important;
+      border-color: #2c2c32 !important;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+      color: #f8fafc !important;
+
+      .apexcharts-tooltip-title {
+        background-color: #202024 !important;
+        border-bottom-color: #2c2c32 !important;
+        color: #f8fafc !important;
+      }
+
+      .apexcharts-tooltip-text {
+        color: #f8fafc !important;
+      }
+    }
+
+    .apexcharts-menu {
+      background-color: #18181c !important;
+      border-color: #2c2c32 !important;
+      color: #f8fafc !important;
+
+      .apexcharts-menu-item:hover {
+        background-color: #202024 !important;
+      }
+    }
+  }
+
+  /* Floating ECharts Tooltip Dark Overrides */
+  div[style*="position: absolute"][style*="z-index"][style*="background-color"] {
+    background-color: rgba(24, 24, 28, 0.95) !important;
+    border-color: #2c2c32 !important;
+    color: #f8fafc !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  /* Global Dashboard Dark Theme Overrides */
+  .partner-dashboard,
+  .admin-dashboard {
+    background-color: $darkbackground !important;
+    color: #f8fafc !important;
+
+    .dashboard-header {
+      background: $darkcardbg !important;
+      border-bottom-color: $darkborderColor !important;
+
+      .header-left .title {
+        color: #f8fafc !important;
+      }
+      .header-left .subtitle {
+        color: #94a3b8 !important;
+      }
+    }
+
+    .op-card {
+      background: $darkcardbg !important;
+      border-color: $darkborderColor !important;
+      box-shadow: none !important;
+
+      .card-value {
+        color: #f8fafc !important;
+      }
+      .card-label {
+        color: #94a3b8 !important;
+      }
+    }
+
+    .search-box,
+    .btn-filter,
+    .btn-icon {
+      background: $darksidebarbg !important;
+      border-color: $darkborderColor !important;
+      color: #e2e8f0 !important;
+
+      input {
+        color: #f8fafc !important;
+        &::placeholder {
+          color: #7c8fac !important;
+        }
+      }
+      .kbd {
+        background: #2c2c32 !important;
+        color: #94a3b8 !important;
+      }
+    }
+
+    .fs-2.text-dark,
+    .fs-5.text-dark,
+    .text-dark,
+    .fw-bold.text-dark,
+    .h2, h2, h3, h4, h5 {
+      color: #f8fafc !important;
+    }
+
+    .text-muted {
+      color: #94a3b8 !important;
+    }
+
+    .section-label {
+      color: #94a3b8 !important;
+      &::after {
+        background: linear-gradient(to right, $darkborderColor, transparent) !important;
+      }
+    }
+
+    .link-all-details {
+      color: #38bdf8 !important;
+      &:hover {
+        color: #60a5fa !important;
+      }
+    }
+
+    .progress {
+      background-color: $darkborderColor !important;
+    }
+  }
+
   // Dark-theme mobile footer overrides
   .mobile-footer-nav {
     background-color: $darksidebarbg !important;

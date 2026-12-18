@@ -921,3 +921,142 @@
   border: 1px solid #e9d5ff;
 }
 
+:host-context(.dark-theme) {
+  .task-table-wrapper {
+    background-color: #18181b !important;
+    border-color: #27272a !important;
+  }
+
+  .table-toolbar {
+    background-color: #18181b !important;
+    border-bottom-color: #27272a !important;
+
+    .task-count-text {
+      color: #94a3b8;
+    }
+  }
+
+  .tool-btn {
+    background-color: #27272a !important;
+    border-color: #3f3f46 !important;
+    color: #cbd5e1 !important;
+
+    .tool-icon {
+      color: #94a3b8 !important;
+    }
+
+    &:hover {
+      background-color: #3f3f46 !important;
+      color: #f8fafc !important;
+
+      .tool-icon {
+        color: #f8fafc !important;
+      }
+    }
+  }
+
+  .inline-add-card {
+    background-color: #18181b !important;
+    border-bottom-color: #27272a !important;
+
+    .task-name-input, .form-select {
+      background-color: #27272a !important;
+      border-color: #3f3f46 !important;
+      color: #f8fafc !important;
+    }
+  }
+
+  .clickup-table, table.custom-task-table {
+    background-color: #18181b !important;
+
+    th {
+      background-color: #18181b !important;
+      color: #94a3b8 !important;
+      border-bottom-color: #27272a !important;
+    }
+
+    td {
+      border-bottom-color: #27272a !important;
+      color: #e2e8f0 !important;
+    }
+
+    .task-row {
+      background-color: #18181b !important;
+
+      &:hover {
+        background-color: #27272a !important;
+      }
+
+      &.active-row {
+        background-color: #27272a !important;
+      }
+
+      &.selected-row {
+        background-color: rgba(220, 38, 38, 0.15) !important;
+      }
+    }
+
+    .status-group-header-row {
+      background-color: #121214 !important;
+
+      td {
+        background-color: #121214 !important;
+        border-top-color: #27272a !important;
+        border-bottom-color: #27272a !important;
+      }
+
+      .status-group-title .group-count-tag {
+        color: #94a3b8 !important;
+      }
+    }
+
+    .empty-table-row {
+      background-color: #18181b !important;
+      color: #94a3b8 !important;
+    }
+  }
+
+  .task-title-cell {
+    .task-display-id-badge {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #60a5fa !important;
+    }
+
+    .task-name-text {
+      color: #f8fafc !important;
+    }
+  }
+
+  .priority-badge {
+    &.priority-urgent { color: #f87171 !important; background-color: rgba(220, 38, 38, 0.2) !important; border-color: rgba(239, 68, 68, 0.3) !important; }
+    &.priority-high { color: #fb923c !important; background-color: rgba(234, 88, 12, 0.2) !important; border-color: rgba(249, 115, 22, 0.3) !important; }
+    &.priority-medium { color: #60a5fa !important; background-color: rgba(37, 99, 235, 0.2) !important; border-color: rgba(59, 130, 246, 0.3) !important; }
+    &.priority-low { color: #4ade80 !important; background-color: rgba(5, 150, 105, 0.2) !important; border-color: rgba(16, 185, 129, 0.3) !important; }
+  }
+
+  .status-badge-btn, .status-badge {
+    &.status-verified { color: #4ade80 !important; background-color: rgba(21, 128, 61, 0.2) !important; border-color: rgba(34, 197, 94, 0.3) !important; }
+    &.status-completed { color: #4ade80 !important; background-color: rgba(22, 163, 74, 0.2) !important; border-color: rgba(34, 197, 94, 0.3) !important; }
+    &.status-review { color: #c084fc !important; background-color: rgba(124, 58, 237, 0.2) !important; border-color: rgba(168, 85, 247, 0.3) !important; }
+    &.status-approved { color: #22d3ee !important; background-color: rgba(8, 145, 178, 0.2) !important; border-color: rgba(6, 182, 212, 0.3) !important; }
+    &.status-closed { color: #cbd5e1 !important; background-color: #27272a !important; border-color: #3f3f46 !important; }
+    &.status-feedback { color: #fb923c !important; background-color: rgba(194, 65, 12, 0.2) !important; border-color: rgba(249, 115, 22, 0.3) !important; }
+    &.status-in-progress { color: #38bdf8 !important; background-color: rgba(2, 132, 199, 0.2) !important; border-color: rgba(56, 189, 248, 0.3) !important; }
+    &.status-todo { color: #cbd5e1 !important; background-color: #27272a !important; border-color: #3f3f46 !important; }
+    &.status-overdue { color: #f87171 !important; background-color: rgba(220, 38, 38, 0.2) !important; border-color: rgba(239, 68, 68, 0.3) !important; }
+  }
+
+  .current-step-tag {
+    color: #93c5fd !important;
+    background-color: rgba(30, 58, 138, 0.4) !important;
+    border-color: rgba(59, 130, 246, 0.3) !important;
+  }
+
+  .next-step-tag {
+    color: #c084fc !important;
+    background-color: rgba(88, 28, 135, 0.4) !important;
+    border-color: rgba(168, 85, 247, 0.3) !important;
+  }
+}
+

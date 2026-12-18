@@ -15,6 +15,8 @@ import { createSearchPredicate, encodeSearch } from '../data-table/table-filter.
 import { MasterDataService } from '../../../core/services/master-data.service';
 import { SourceDialogComponent } from './source-dialog/source-dialog.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import { ConversionDisputeDialogComponent } from './conversion-dispute-dialog/conversion-dispute-dialog.component';
+import { ConversionHistoryDialogComponent } from './conversion-timeline/conversion-history-dialog.component';
 import { getPriorityTierLabel, getPrioritySubCategoryLabel, LEAD_PRIORITY_TIERS, getSubCategoriesForTier } from '../../../shared/constants/lead-classification.constants';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -56,19 +58,94 @@ export interface Lead {
   prioritySubCategoryDisplayName?: string;
   isUpdatingPriority?: boolean;
   isUpdatingSubCategory?: boolean;
+  // Conversion approval gate — REJECTED means Admin sent it back and the partner hasn't yet
+  // acknowledged or disputed; drives the "Conversion rejected: <reason>" banner.
+  conversionState?: string | null;
+  conversionRejectionReason?: string | null;
+  isRespondingToRejection?: boolean;
 }
 
 @Component({
   selector: 'app-leads',
   template: `
-    <div class="page-head">
-      <div>
-        <div class="eyebrow">Management</div>
-        <h1 class="page-title">Leads Directory</h1>
-        <p class="page-sub">Every lead across all branches, in one place.</p>
+    <div class="leads-page-container">
+      <!-- Page Header -->
+      <div class="page-head m-b-20">
+        <div>
+          <div class="eyebrow">Management</div>
+          <h1 class="page-title">Leads Directory</h1>
+          <p class="page-sub">Every lead across all branches, in one place.</p>
+        </div>
       </div>
-    </div>
-    <div class="table-container">
+
+      <!-- Business Professional KPI Summary Bar -->
+      <div class="kpi-grid m-b-24">
+        <!-- Card 1: Total Leads -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Total Pipeline Leads</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-dark">{{ totalLeadsCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-primary text-primary">
+              <i-tabler name="users" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-primary f-w-600">Active pipeline</span> across all branches
+          </div>
+        </div>
+
+        <!-- Card 2: Registered Students -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Registered Students</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-success">{{ registeredLeadsCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-success text-success">
+              <i-tabler name="circle-check" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-success f-w-600">{{ conversionRatePercentage }}%</span> conversion rate
+          </div>
+        </div>
+
+        <!-- Card 3: Pending Approvals -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Pending Approvals</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-indigo">{{ pendingConversionsCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-indigo text-indigo">
+              <i-tabler name="clock" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-indigo f-w-600">Awaiting admin review</span>
+          </div>
+        </div>
+
+        <!-- Card 4: High Priority Leads -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">High Priority Leads</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-warning">{{ highPriorityLeadsCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-warning text-warning">
+              <i-tabler name="flame" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-warning f-w-600">Requires follow-up</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Table Card -->
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
           <mat-card-title>
@@ -97,6 +174,7 @@ export interface Lead {
             </button>
           </div>
         </mat-card-header>
+
 
         <mat-card-content class="p-0">
 
@@ -135,10 +213,16 @@ export interface Lead {
             >
               <ng-template appCellDef="lead" let-element="row">
                 <div class="d-flex align-items-center">
-                  <img [src]="element.avatar" class="rounded-circle m-r-12 object-cover avatar-animated" width="40" height="40" />
+                  <img [src]="element.avatar" class="rounded-circle m-r-12 object-cover avatar-animated flex-shrink-0" width="40" height="40" />
                   <div class="min-w-0">
-                    <span class="f-w-600 d-block text-dark f-s-14 text-truncate">{{ element.name }}</span>
-                    <span class="text-muted f-s-12 d-block text-truncate">{{ element.role }}</span>
+                    <div class="d-flex align-items-center gap-6 flex-wrap">
+                      <span class="f-w-600 text-dark f-s-14 text-truncate">{{ element.name }}</span>
+                      <span *ngIf="isConversionRejected(element)" class="conversion-rejected-chip" [title]="element.conversionRejectionReason || 'Conversion rejected by admin'">
+                        <i-tabler name="alert-triangle" class="icon-12 flex-shrink-0"></i-tabler>
+                        <span>Rejected</span>
+                      </span>
+                    </div>
+                    <span class="text-muted f-s-12 d-block text-truncate m-t-2">{{ element.role }}</span>
                   </div>
                 </div>
               </ng-template>
@@ -275,6 +359,20 @@ export interface Lead {
                     <i-tabler name="user-check" class="icon-16 m-r-8"></i-tabler>
                     <span>Convert to Student</span>
                   </button>
+                  <ng-container *ngIf="isPartnerRole && isConversionRejected(element)">
+                    <button mat-menu-item (click)="acknowledgeRejection(element)">
+                      <i-tabler name="check" class="icon-16 m-r-8"></i-tabler>
+                      <span>Acknowledge Rejection</span>
+                    </button>
+                    <button mat-menu-item (click)="disputeRejection(element)">
+                      <i-tabler name="flag" class="icon-16 m-r-8"></i-tabler>
+                      <span>Dispute Rejection</span>
+                    </button>
+                  </ng-container>
+                  <button *ngIf="element.conversionState" mat-menu-item (click)="viewConversionHistory(element)">
+                    <i-tabler name="history" class="icon-16 m-r-8"></i-tabler>
+                    <span>Conversion History</span>
+                  </button>
                   <mat-divider></mat-divider>
                   <button mat-menu-item class="text-danger" (click)="deleteLead(element)">
                     <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
@@ -313,12 +411,28 @@ export interface Lead {
                         <i-tabler name="user-check" class="icon-16 m-r-8"></i-tabler>
                         <span>Convert to Student</span>
                       </button>
+                      <button *ngIf="element.conversionState" mat-menu-item (click)="viewConversionHistory(element)">
+                        <i-tabler name="history" class="icon-16 m-r-8"></i-tabler>
+                        <span>Conversion History</span>
+                      </button>
                       <mat-divider></mat-divider>
                       <button mat-menu-item class="text-danger" (click)="deleteLead(element)">
                         <i-tabler name="trash" class="icon-16 m-r-8 text-danger"></i-tabler>
                         <span>{{ 'common.delete' | translate }}</span>
                       </button>
                     </mat-menu>
+                  </div>
+                </div>
+
+                <!-- Conversion rejected: reason + actions right on the card -->
+                <div *ngIf="isConversionRejected(element)" class="card-rejection-banner m-b-14" (click)="$event.stopPropagation()">
+                  <div class="f-s-12 f-w-700 m-b-4">
+                    <i-tabler name="alert-triangle" class="icon-14 m-r-4 align-text-bottom"></i-tabler> Conversion rejected
+                  </div>
+                  <div class="f-s-13 m-b-8 banner-reason">{{ element.conversionRejectionReason || 'No reason recorded.' }}</div>
+                  <div *ngIf="isPartnerRole" class="d-flex gap-8 flex-wrap">
+                    <button mat-stroked-button class="f-s-12" [disabled]="element.isRespondingToRejection" (click)="acknowledgeRejection(element)">Acknowledge</button>
+                    <button mat-flat-button color="warn" class="f-s-12" [disabled]="element.isRespondingToRejection" (click)="disputeRejection(element)">Dispute</button>
                   </div>
                 </div>
 
@@ -416,23 +530,140 @@ export interface Lead {
     </div>
   `,
   styles: [`
-    .page-head {
-      padding: 24px 28px 0;
+    :host {
+      display: block;
+      width: 100%;
+    }
+    .leads-page-container {
+      padding: 24px 28px 48px;
       max-width: 1680px;
       margin: 0 auto;
+      box-sizing: border-box;
 
       @media (max-width: 1200px) {
-        padding: 20px 20px 0;
+        padding: 20px 20px 40px;
       }
 
       @media (max-width: 768px) {
-        padding: 16px 14px 0;
+        padding: 16px 14px calc(84px + env(safe-area-inset-bottom, 0px));
       }
 
       @media (max-width: 480px) {
-        padding: 12px 10px 0;
+        padding: 12px 10px calc(80px + env(safe-area-inset-bottom, 0px));
       }
+    }
+    .rejection-banner-stack { display: flex; flex-direction: column; gap: 12px; }
+    .conversion-rejected-banner {
+      display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap;
+      padding: 16px 20px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(254, 242, 242, 0.95), rgba(254, 226, 226, 0.7));
+      border: 1px solid rgba(248, 113, 113, 0.35); border-left: 5px solid #ef4444;
+      box-shadow: 0 4px 15px -2px rgba(239, 68, 68, 0.08);
 
+      .banner-icon-box {
+        width: 40px; height: 40px; border-radius: 10px;
+        background: rgba(239, 68, 68, 0.12); color: #dc2626;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .banner-tag {
+        font-size: 10px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+        padding: 2px 8px; border-radius: 6px; background: #ef4444; color: #ffffff;
+      }
+      .banner-lead-name {
+        font-size: 15px; font-weight: 700; color: #991b1b;
+        &:hover { text-decoration: underline; }
+      }
+      .banner-reason-box {
+        background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(248, 113, 113, 0.2);
+        border-radius: 8px; padding: 8px 12px; margin-top: 6px;
+      }
+      .reason-title {
+        font-size: 11px; font-weight: 700; color: #b91c1c; text-transform: uppercase; display: block; margin-bottom: 2px;
+      }
+      .banner-reason { font-size: 13px; color: #7f1d1d; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+      .banner-history-link {
+        background: transparent; border: none; padding: 0; font-size: 12px; font-weight: 600; color: #dc2626; cursor: pointer;
+        &:hover { text-decoration: underline; }
+      }
+      .banner-ack-btn {
+        background: #ffffff !important; border-color: rgba(220, 38, 38, 0.3) !important; color: #dc2626 !important; font-weight: 600;
+        &:hover { background: rgba(254, 226, 226, 0.5) !important; }
+      }
+      .banner-dispute-btn {
+        background: #ef4444 !important; color: #ffffff !important; font-weight: 600;
+        &:hover { background: #dc2626 !important; }
+      }
+    }
+    .conversion-rejected-chip {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700;
+      white-space: nowrap; padding: 2px 8px; border-radius: 6px;
+      background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.25);
+      line-height: 1.2; vertical-align: middle;
+      &:hover { background: rgba(239, 68, 68, 0.18); }
+    }
+    .card-rejection-banner {
+      padding: 10px 12px; border-radius: 8px; color: #b42318;
+      background: rgba(250, 137, 107, 0.1); border: 1px solid rgba(250, 137, 107, 0.4);
+      .banner-reason { color: #7a271a; white-space: pre-wrap; word-break: break-word; }
+    }
+    :host-context(.dark-theme) {
+      .conversion-rejected-banner {
+        background: linear-gradient(135deg, rgba(127, 29, 29, 0.35), rgba(153, 27, 27, 0.2));
+        border-color: rgba(248, 113, 113, 0.3);
+        .banner-lead-name { color: #fca5a5; }
+        .banner-reason-box { background: rgba(0, 0, 0, 0.25); border-color: rgba(248, 113, 113, 0.2); }
+        .reason-title { color: #fca5a5; }
+        .banner-reason { color: #fecaca; }
+        .banner-history-link { color: #fca5a5; }
+        .banner-ack-btn { background: #1e293b !important; color: #fca5a5 !important; border-color: rgba(248, 113, 113, 0.3) !important; }
+      }
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      @media (max-width: 1100px) {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      @media (max-width: 576px) {
+        grid-template-columns: 1fr;
+      }
+    }
+    .kpi-card {
+      background: var(--mat-card-background-color, #ffffff);
+      border-radius: 12px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+      }
+    }
+    .kpi-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bg-light-primary { background-color: rgba(93, 135, 254, 0.12); }
+    .bg-light-success { background-color: rgba(19, 222, 185, 0.12); }
+    .bg-light-indigo { background-color: rgba(99, 102, 241, 0.12); }
+    .bg-light-warning { background-color: rgba(255, 174, 31, 0.12); }
+
+    .text-primary { color: #5d87ff !important; }
+    .text-success { color: #13deb9 !important; }
+    .text-indigo { color: #6366f1 !important; }
+    .text-warning { color: #ffae1f !important; }
+
+    :host-context(.dark-theme) {
+      .kpi-card {
+        background: #1e293b;
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+      .kpi-value { color: #f8fafc !important; }
+    }
+    .page-head {
       .page-title {
         font-size: clamp(20px, 2.2vw, 28px);
         font-weight: 800;
@@ -455,25 +686,6 @@ export interface Lead {
         text-transform: uppercase;
         letter-spacing: 1.2px;
         margin-bottom: 4px;
-      }
-    }
-
-    .table-container {
-      padding: 20px 28px 48px;
-      max-width: 1680px;
-      margin: 0 auto;
-      box-sizing: border-box;
-
-      @media (max-width: 1200px) {
-        padding: 16px 20px 40px;
-      }
-
-      @media (max-width: 768px) {
-        padding: 14px 14px calc(84px + env(safe-area-inset-bottom, 0px));
-      }
-
-      @media (max-width: 480px) {
-        padding: 10px 10px calc(80px + env(safe-area-inset-bottom, 0px));
       }
     }
 
@@ -1138,6 +1350,31 @@ export class LeadsComponent implements OnInit, AfterViewInit {
    * with the existing search box; this pre-existing quirk is unrelated to
    * filtering and intentionally left as-is.
    */
+  get totalLeadsCount(): number {
+    return this.dataSource?.data?.length || 0;
+  }
+
+  get registeredLeadsCount(): number {
+    return (this.dataSource?.data || []).filter(l => {
+      const st = (l.status || '').toUpperCase();
+      return st === 'REGISTERED' || st === 'WON' || st === 'ACTIVE' || st === 'ENROLLED';
+    }).length;
+  }
+
+  get conversionRatePercentage(): number {
+    const total = this.totalLeadsCount;
+    if (!total) return 0;
+    return Math.round((this.registeredLeadsCount / total) * 100);
+  }
+
+  get pendingConversionsCount(): number {
+    return (this.dataSource?.data || []).filter(l => (l.status || '').toUpperCase() === 'PENDING_CONVERSION_APPROVAL').length;
+  }
+
+  get highPriorityLeadsCount(): number {
+    return (this.dataSource?.data || []).filter(l => (l.priority || '').toUpperCase() === 'HIGH').length;
+  }
+
   get filterOptionsMap(): Record<string, TableFilterOption[]> {
     return {
       status: this.availableStatuses.map(s => ({ value: s.enum, label: s.displayName })),
@@ -1201,6 +1438,78 @@ export class LeadsComponent implements OnInit, AfterViewInit {
    *  on the backend exactly, so this button is never shown for a state the API would reject. */
   canConvertToStudent(lead: Lead): boolean {
     return this.isPartnerRole && (lead.status || '').toUpperCase() === 'LEAD';
+  }
+
+  /** Admin rejected this lead's conversion and the partner hasn't acknowledged or disputed yet. */
+  isConversionRejected(lead: Lead): boolean {
+    return lead.conversionState === 'REJECTED' && (lead.status || '').toUpperCase() === 'LEAD';
+  }
+
+  get rejectedConversionLeads(): Lead[] {
+    return this.dataSource.data.filter(l => this.isConversionRejected(l));
+  }
+
+  acknowledgeRejection(lead: Lead): void {
+    if (!lead.id) return;
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '420px',
+      data: {
+        title: 'Acknowledge Rejection?',
+        message: 'The lead stays editable — fix the issue and use "Convert to Student" to resubmit whenever you\'re ready.',
+        confirmText: 'Acknowledge',
+        icon: 'check'
+      }
+    });
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (!confirmed) return;
+      lead.isRespondingToRejection = true;
+      this.leadService.acknowledgeConversionRejection(lead.id!).subscribe({
+        next: () => {
+          this.notificationService.showSuccessToast('Rejection acknowledged.', 'Success');
+          this.loadLeads();
+        },
+        error: (err) => {
+          lead.isRespondingToRejection = false;
+          const errorMessage = err.error?.message || err.message || 'Failed to acknowledge rejection.';
+          this.notificationService.showErrorPopup(errorMessage, 'Request Failed', 'Close').subscribe();
+        }
+      });
+    });
+  }
+
+  disputeRejection(lead: Lead): void {
+    if (!lead.id) return;
+    const dialogRef = this.dialog.open(ConversionDisputeDialogComponent, {
+      width: '480px',
+      maxWidth: '95vw',
+      disableClose: true,
+      data: { leadName: lead.name, rejectionReason: lead.conversionRejectionReason }
+    });
+    dialogRef.afterClosed().subscribe((result: { confirmed: boolean; reason: string } | undefined) => {
+      if (!result?.confirmed) return;
+      lead.isRespondingToRejection = true;
+      this.leadService.disputeConversionRejection(lead.id!, result.reason).subscribe({
+        next: () => {
+          this.notificationService.showSuccessToast('Rejection disputed — sent back to Admin for re-review.', 'Success');
+          this.loadLeads();
+        },
+        error: (err) => {
+          lead.isRespondingToRejection = false;
+          const errorMessage = err.error?.message || err.message || 'Failed to dispute rejection.';
+          this.notificationService.showErrorPopup(errorMessage, 'Request Failed', 'Close').subscribe();
+        }
+      });
+    });
+  }
+
+  viewConversionHistory(lead: Lead): void {
+    if (!lead.id) return;
+    this.dialog.open(ConversionHistoryDialogComponent, {
+      width: '460px',
+      maxWidth: '92vw',
+      panelClass: 'conversion-history-dialog',
+      data: { studentId: lead.id, leadName: lead.name }
+    });
   }
 
   convertToStudent(lead: Lead): void {
@@ -1331,7 +1640,9 @@ export class LeadsComponent implements OnInit, AfterViewInit {
       priority: l.priority || '',
       priorityDisplayName: l.priorityDisplayName || '',
       prioritySubCategory: l.prioritySubCategory || '',
-      prioritySubCategoryDisplayName: l.prioritySubCategoryDisplayName || ''
+      prioritySubCategoryDisplayName: l.prioritySubCategoryDisplayName || '',
+      conversionState: l.conversionState || null,
+      conversionRejectionReason: l.conversionRejectionReason || null
     };
   }
 
@@ -1467,11 +1778,15 @@ export class LeadsComponent implements OnInit, AfterViewInit {
   }
 
   viewDetails(lead: Lead): void {
-    this.dialog.open(LeadDetailsDialogComponent, {
+    const dialogRef = this.dialog.open(LeadDetailsDialogComponent, {
       data: lead,
       width: '600px',
       maxWidth: '95vw',
       panelClass: 'lead-details-dialog'
+    });
+    // The details dialog can submit / acknowledge / dispute a conversion — refresh if it did.
+    dialogRef.afterClosed().subscribe(result => {
+      if (result === 'refresh') this.loadLeads();
     });
   }
 

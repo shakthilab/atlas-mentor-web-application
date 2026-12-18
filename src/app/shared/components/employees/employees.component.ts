@@ -20,14 +20,83 @@ import { TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-employees',
   template: `
-    <div class="page-head">
-      <div>
-        <div class="eyebrow">Management</div>
-        <h1 class="page-title">Employees Directory</h1>
-        <p class="page-sub">Manage your team across all branches.</p>
+    <div class="employees-page-container">
+      <!-- Page Header -->
+      <div class="page-head m-b-20">
+        <div>
+          <div class="eyebrow">Management</div>
+          <h1 class="page-title">Employees Directory</h1>
+          <p class="page-sub">Manage your team across all branches.</p>
+        </div>
       </div>
-    </div>
-    <div class="table-container">
+
+      <!-- KPI Summary Bar -->
+      <div class="kpi-grid m-b-24">
+        <!-- Card 1: Total Staff -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Total Staff</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-dark">{{ totalEmployeesCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-primary text-primary">
+              <i-tabler name="users" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-primary f-w-600">Total staff</span> across branches
+          </div>
+        </div>
+
+        <!-- Card 2: Active Personnel -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Active Personnel</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-success">{{ activeEmployeesCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-success text-success">
+              <i-tabler name="user-check" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-success f-w-600">Active status</span> staff
+          </div>
+        </div>
+
+        <!-- Card 3: Counsellors & Advisors -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Counsellors & Advisors</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-indigo">{{ counsellorsCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-indigo text-indigo">
+              <i-tabler name="headset" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-indigo f-w-600">Student advisors</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Management & Admins -->
+        <div class="kpi-card cardWithShadow p-20">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <span class="kpi-label text-muted f-s-13 f-w-600 d-block m-b-4">Management & Admins</span>
+              <h3 class="kpi-value f-w-700 f-s-24 m-b-0 text-warning">{{ managersCount }}</h3>
+            </div>
+            <div class="kpi-icon-box bg-light-warning text-warning">
+              <i-tabler name="shield-check" class="icon-24"></i-tabler>
+            </div>
+          </div>
+          <div class="kpi-footer m-t-12 f-s-12 text-muted">
+            <span class="text-warning f-w-600">Branch managers</span>
+          </div>
+        </div>
+      </div>
+
       <mat-card class="cardWithShadow">
         <mat-card-header class="d-flex align-items-center justify-content-between p-x-24 p-y-16">
           <mat-card-title>
@@ -216,23 +285,76 @@ import { TranslateService } from '@ngx-translate/core';
     </button>
   `,
   styles: [`
-    .page-head {
-      padding: 24px 28px 0;
+    :host {
+      display: block;
+      width: 100%;
+    }
+    .employees-page-container {
+      padding: 24px 28px 48px;
       max-width: 1680px;
       margin: 0 auto;
+      box-sizing: border-box;
 
       @media (max-width: 1200px) {
-        padding: 20px 20px 0;
+        padding: 20px 20px 40px;
       }
 
       @media (max-width: 768px) {
-        padding: 16px 14px 0;
+        padding: 16px 14px calc(84px + env(safe-area-inset-bottom, 0px));
       }
 
       @media (max-width: 480px) {
-        padding: 12px 10px 0;
+        padding: 12px 10px calc(80px + env(safe-area-inset-bottom, 0px));
       }
+    }
 
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      @media (max-width: 1100px) {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      @media (max-width: 576px) {
+        grid-template-columns: 1fr;
+      }
+    }
+    .kpi-card {
+      background: var(--mat-card-background-color, #ffffff);
+      border-radius: 12px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+      }
+    }
+    .kpi-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bg-light-primary { background-color: rgba(93, 135, 254, 0.12); }
+    .bg-light-success { background-color: rgba(19, 222, 185, 0.12); }
+    .bg-light-indigo { background-color: rgba(99, 102, 241, 0.12); }
+    .bg-light-warning { background-color: rgba(255, 174, 31, 0.12); }
+
+    .text-primary { color: #5d87ff !important; }
+    .text-success { color: #13deb9 !important; }
+    .text-indigo { color: #6366f1 !important; }
+    .text-warning { color: #ffae1f !important; }
+
+    :host-context(.dark-theme) {
+      .kpi-card {
+        background: #1e293b;
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+      .kpi-value { color: #f8fafc !important; }
+    }
+
+    .page-head {
       .page-title {
         font-size: clamp(20px, 2.2vw, 28px);
         font-weight: 800;
@@ -255,25 +377,6 @@ import { TranslateService } from '@ngx-translate/core';
         text-transform: uppercase;
         letter-spacing: 1.2px;
         margin-bottom: 4px;
-      }
-    }
-
-    .table-container {
-      padding: 20px 28px 48px;
-      max-width: 1680px;
-      margin: 0 auto;
-      box-sizing: border-box;
-
-      @media (max-width: 1200px) {
-        padding: 16px 20px 40px;
-      }
-
-      @media (max-width: 768px) {
-        padding: 14px 14px calc(84px + env(safe-area-inset-bottom, 0px));
-      }
-
-      @media (max-width: 480px) {
-        padding: 10px 10px calc(80px + env(safe-area-inset-bottom, 0px));
       }
     }
 
@@ -584,6 +687,41 @@ export class EmployeesComponent implements OnInit, AfterViewInit {
   pageSize = 10;
   currentPage = 0;
   searchQuery = '';
+
+  private getRoleString(e: any): string {
+    if (!e) return '';
+    const r = e.roleName || e.role || e.designation || e.employeeType || '';
+    if (typeof r === 'string') return r.toUpperCase();
+    if (typeof r === 'object' && r !== null) {
+      const str = r.name || r.displayName || r.code || r.roleName || '';
+      return typeof str === 'string' ? str.toUpperCase() : '';
+    }
+    return String(r).toUpperCase();
+  }
+
+  get totalEmployeesCount(): number {
+    return this.totalElements || this.dataSource?.data?.length || 0;
+  }
+
+  get activeEmployeesCount(): number {
+    return this.dataSource?.data ? this.dataSource.data.filter(e => String(e.status || 'ACTIVE').toUpperCase() === 'ACTIVE').length : 0;
+  }
+
+  get counsellorsCount(): number {
+    if (!this.dataSource?.data) return 0;
+    return this.dataSource.data.filter(e => {
+      const r = this.getRoleString(e);
+      return r.includes('COUNSELLOR') || r.includes('ADVISOR');
+    }).length;
+  }
+
+  get managersCount(): number {
+    if (!this.dataSource?.data) return 0;
+    return this.dataSource.data.filter(e => {
+      const r = this.getRoleString(e);
+      return r.includes('MANAGER') || r.includes('ADMIN') || r.includes('LEAD') || r.includes('DIRECTOR');
+    }).length;
+  }
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 

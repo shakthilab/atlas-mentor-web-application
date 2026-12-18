@@ -48,7 +48,25 @@ export class RoleTemplatesComponent implements OnInit {
   // Keyed by "month-year-dayNumber" rather than a same-month array index, so a selection can
   // span the currently-viewed month and any other month reachable via duplicateTargetMonthName.
   selectedTargetDaysForDuplication = new Set<string>();
-  duplicateTargetMonthName = '';
+  private _duplicateTargetMonthName = '';
+  get duplicateTargetMonthName(): string {
+    return this._duplicateTargetMonthName;
+  }
+  set duplicateTargetMonthName(val: string) {
+    if (this._duplicateTargetMonthName !== val) {
+      this._duplicateTargetMonthName = val;
+      this.updateDuplicateTargetDaysList();
+    }
+  }
+
+  cachedDaysList: TemplateDay[] = [];
+  cachedStartOffsetArray: number[] = [];
+  cachedDuplicateTargetDaysList: TemplateDay[] = [];
+  pastDaysCache = new Map<number, boolean>();
+  saturdayCache = new Map<number, boolean>();
+  workflowStepsCache = new Map<string, string[]>();
+  cachedRoleOptions: Array<{ label: string; value: string }> = [];
+  cachedBranchOptions: Array<{ label: string; value: string }> = [];
   isDuplicatingDayBatch = false;
   // Non-empty while the target-day picker modal (shared with the whole-day duplicate flow) is
   // being used to duplicate one or more specific tasks instead of an entire day's task list.
@@ -172,6 +190,12 @@ export class RoleTemplatesComponent implements OnInit {
       if (res && res.success && res.data) {
         this.rolesApiList = res.data;
         this.availableRoles = res.data.map(r => r.name);
+        this.cachedRoleOptions = res.data
+          .filter((r: any) => r.name.toUpperCase() !== 'ADMIN')
+          .map((r: any) => ({
+            label: r.displayName || r.name,
+            value: r.name
+          }));
       }
     });
 
@@ -179,6 +203,11 @@ export class RoleTemplatesComponent implements OnInit {
     this.masterDataService.getBranches().subscribe(res => {
       if (res && res.success && res.data) {
         this.branchesList = res.data;
+        const opts = [{ label: 'All Branches', value: 'All Branches' }];
+        res.data.forEach(b => {
+          opts.push({ label: b.name, value: b.name });
+        });
+        this.cachedBranchOptions = opts;
       }
     });
   }
@@ -272,16 +301,7 @@ export class RoleTemplatesComponent implements OnInit {
   }
 
   isSaturday(dayIdx: number): boolean {
-    if (!this.editingTemplate || !this.editingTemplate.months || this.editingTemplate.months.length === 0) return false;
-    const val = this.editingTemplate.months[0].name || '';
-    const parts = val.split(' ');
-    const monthName = parts[0];
-    const year = parts[1] ? parseInt(parts[1], 10) : new Date().getFullYear();
-    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const monthIndex = months.indexOf(monthName);
-    if (monthIndex === -1) return false;
-    const date = new Date(year, monthIndex, dayIdx + 1);
-    return date.getDay() === 6; // 6 is Saturday
+    return this.saturdayCache.get(dayIdx) ?? false;
   }
 
   getMonthStartOffset(): number {
@@ -298,28 +318,15 @@ export class RoleTemplatesComponent implements OnInit {
   }
 
   getStartOffsetArray(): number[] {
-    const offset = this.getMonthStartOffset();
-    return Array(offset).fill(0);
+    return this.cachedStartOffsetArray;
   }
 
   get roleOptions(): Array<{ label: string; value: string }> {
-    if (!this.rolesApiList) return [];
-    return this.rolesApiList
-      .filter((r: any) => r.name.toUpperCase() !== 'ADMIN')
-      .map((r: any) => ({
-        label: r.displayName || r.name,
-        value: r.name
-      }));
+    return this.cachedRoleOptions;
   }
 
   get branchOptions(): Array<{ label: string; value: string }> {
-    const opts = [{ label: 'All Branches', value: 'All Branches' }];
-    if (this.branchesList) {
-      this.branchesList.forEach(b => {
-        opts.push({ label: b.name, value: b.name });
-      });
-    }
-    return opts;
+    return this.cachedBranchOptions;
   }
 
   get selectedMonthName(): string {
@@ -340,6 +347,50 @@ export class RoleTemplatesComponent implements OnInit {
     if (!this.editingTemplate || !this.editingTemplate.months || this.editingTemplate.months.length === 0) return;
     this.editingTemplate.months[0].name = monthNameWithYear;
     this.editingTemplate.months[0].days = this.resolveDaysForMonth(this.editingTemplate.rawDays || [], monthNameWithYear);
+    this.updateCaches();
+  }
+
+  updateCaches(): void {
+    if (!this.editingTemplate || !this.editingTemplate.months || this.editingTemplate.months.length === 0) {
+      this.cachedDaysList = [];
+      this.cachedStartOffsetArray = [];
+      this.pastDaysCache.clear();
+      this.saturdayCache.clear();
+      this.cachedDuplicateTargetDaysList = [];
+      return;
+    }
+    this.cachedDaysList = this.editingTemplate.months[0].days;
+
+    const offset = this.getMonthStartOffset();
+    this.cachedStartOffsetArray = Array(offset).fill(0);
+
+    const monthStr = (this.editingTemplate.months[0].name || '').trim();
+    const parts = monthStr.split(' ');
+    const monthName = parts[0];
+    const year = parts[1] ? parseInt(parts[1], 10) : new Date().getFullYear();
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const monthIndex = months.indexOf(monthName);
+
+    this.pastDaysCache.clear();
+    this.saturdayCache.clear();
+
+    if (monthIndex !== -1 && !isNaN(year)) {
+      const daysCount = this.getDaysInMonth(monthName, year);
+      for (let idx = 0; idx < daysCount; idx++) {
+        this.pastDaysCache.set(idx, this.isPastDateForMonthYear(idx + 1, monthIndex + 1, year));
+        const date = new Date(year, monthIndex, idx + 1);
+        this.saturdayCache.set(idx, date.getDay() === 6);
+      }
+    }
+    this.updateDuplicateTargetDaysList();
+  }
+
+  updateDuplicateTargetDaysList(): void {
+    if (!this.editingTemplate || !this._duplicateTargetMonthName) {
+      this.cachedDuplicateTargetDaysList = [];
+      return;
+    }
+    this.cachedDuplicateTargetDaysList = this.resolveDaysForMonth(this.editingTemplate.rawDays || [], this._duplicateTargetMonthName, true);
   }
 
   /**

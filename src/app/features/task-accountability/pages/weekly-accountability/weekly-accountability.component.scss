@@ -208,3 +208,71 @@
   padding: 4px 10px;
   border-radius: 6px;
 }
+
+:host-context(.dark-theme) {
+  .weekly-workspace {
+    background-color: #121214;
+  }
+
+  .meta-breadcrumbs {
+    color: #94a3b8;
+    .current { color: #f8fafc; }
+  }
+
+  .weekly-header-row {
+    .emp-profile-info {
+      .emp-name { color: #f8fafc; }
+      .emp-meta { color: #94a3b8; }
+    }
+  }
+
+  .checkpoint-navigation {
+    background-color: #18181b;
+    border-color: #27272a;
+  }
+
+  .checkpoint-chip {
+    background-color: #27272a;
+    border-color: #3f3f46;
+    color: #cbd5e1;
+
+    &:hover {
+      background-color: #3f3f46;
+      color: #f8fafc;
+    }
+
+    &.active {
+      background-color: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+  }
+
+  .weekly-form-card {
+    background: #18181b;
+    border-color: #27272a;
+  }
+
+  .form-textarea {
+    background-color: #27272a;
+    border-color: #3f3f46;
+    color: #f8fafc;
+
+    &:disabled {
+      background-color: #18181b;
+      color: #64748b;
+      border-color: #27272a;
+    }
+  }
+
+  .answer-box {
+    background-color: #27272a;
+    border-color: #3f3f46;
+    border-left-color: #2563eb;
+  }
+
+  .timestamp-badge {
+    background-color: #27272a;
+    color: #cbd5e1;
+  }
+}

@@ -1133,8 +1133,10 @@
     .card-heading,
     .op-card .card-value,
     .list-row .item-title,
-    .list-row .item-amount {
-      color: #f8fafc;
+    .list-row .item-amount,
+    .text-dark,
+    .fw-bold.text-dark {
+      color: #f8fafc !important;
     }
 
     .section-label .section-title,
@@ -1143,8 +1145,21 @@
     .status-row .stats,
     .status-row .label,
     .heatmap-grid .hm-header,
-    .heatmap-grid .hm-row .hm-label {
-      color: #94a3b8;
+    .heatmap-grid .hm-row .hm-label,
+    .text-muted {
+      color: #94a3b8 !important;
+    }
+
+    .border-top,
+    .border-bottom {
+      border-color: #242428 !important;
+    }
+
+    .link-all-details {
+      color: #38bdf8;
+      &:hover {
+        color: #60a5fa;
+      }
     }
 
     .op-card {
@@ -1195,6 +1210,17 @@
         &:hover {
           background: #2c2c32;
         }
+      }
+
+      .btn-dispute-respond {
+        background: #0d6efd;
+        color: #ffffff;
+      }
+    }
+
+    .heatmap-grid {
+      .hm-cell {
+        border-color: #18181c;
       }
     }
   }

@@ -224,17 +224,21 @@
 
 :host-context(.dark-theme) {
   .workspace-layout {
-    background-color: var(--dark-background, #0c0c0e);
+    background-color: var(--dark-background, #0c0c0e) !important;
   }
 
   .tree-sidebar-panel,
   .workspace-header {
-    background-color: #121214;
-    border-color: #242428;
+    background-color: #121214 !important;
+    border-color: #242428 !important;
   }
 
   .workspace-header-title {
     color: #f8fafc;
+  }
+
+  .workspace-body {
+    background-color: var(--dark-background, #0c0c0e);
   }
 
   .nav-tab {

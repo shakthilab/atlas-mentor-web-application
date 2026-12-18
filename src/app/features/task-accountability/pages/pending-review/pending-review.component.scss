@@ -212,3 +212,66 @@
     justify-content: space-between;
   }
 }
+
+:host-context(.dark-theme) {
+  .pending-review-workspace {
+    background-color: #121214;
+  }
+
+  .pending-review-header {
+    h1 {
+      color: #f8fafc;
+    }
+    .header-sub {
+      color: #94a3b8;
+    }
+  }
+
+  .btn-refresh {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #f8fafc;
+
+    &:hover:not(:disabled) {
+      background-color: #334155;
+    }
+  }
+
+  .info-note {
+    background: rgba(29, 78, 216, 0.15);
+    border-color: rgba(29, 78, 216, 0.3);
+    color: #93c5fd;
+  }
+
+  .state-block {
+    background: #18181b;
+    border-color: #27272a;
+    color: #cbd5e1;
+
+    .state-icon {
+      color: #64748b;
+    }
+  }
+
+  .review-row {
+    background: #18181b;
+    border-color: #27272a;
+
+    &:hover {
+      border-color: #3f3f46;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  .row-employee {
+    color: #f8fafc;
+
+    .branch-name {
+      color: #94a3b8;
+    }
+  }
+
+  .row-meta {
+    color: #94a3b8;
+  }
+}

@@ -285,3 +285,80 @@
 .m-b-8 { margin-bottom: 8px; }
 .m-b-16 { margin-bottom: 16px; }
 .m-b-24 { margin-bottom: 24px; }
+
+:host-context(.dark-theme) {
+  .reports-container {
+    background-color: #121214;
+  }
+
+  .reports-header {
+    .section-title { color: #f8fafc; }
+    .section-subtitle { color: #94a3b8; }
+  }
+
+  .filters-card, .metric-circle-card, .pending-card {
+    background-color: #18181b;
+    border-color: #27272a;
+
+    .card-title { color: #f8fafc; }
+  }
+
+  .form-group label {
+    color: #cbd5e1;
+  }
+
+  .form-select {
+    background-color: #27272a;
+    border-color: #3f3f46;
+    color: #f8fafc;
+  }
+
+  .scope-toggle-group {
+    background-color: #27272a;
+
+    .scope-btn {
+      color: #94a3b8;
+
+      &.active {
+        background-color: #3f3f46;
+        color: #60a5fa;
+      }
+    }
+  }
+
+  .metric-circle-card {
+    .progress-ring-bg { stroke: #27272a; }
+
+    .chart-label {
+      .value { color: #f8fafc; }
+      .label { color: #94a3b8; }
+    }
+
+    .metric-info {
+      h3 { color: #f8fafc; }
+      p { color: #94a3b8; }
+    }
+  }
+
+  .reports-table {
+    th {
+      background-color: #27272a;
+      border-bottom-color: #3f3f46;
+      color: #cbd5e1;
+    }
+
+    td {
+      border-bottom-color: #27272a;
+      color: #cbd5e1;
+    }
+
+    tbody tr:hover {
+      background-color: #27272a;
+    }
+  }
+
+  .role-pill {
+    background-color: #27272a;
+    color: #cbd5e1;
+  }
+}

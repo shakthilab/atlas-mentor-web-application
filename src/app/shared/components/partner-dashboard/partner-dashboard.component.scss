@@ -54,16 +54,16 @@
    BASE
    ============================================= */
 .partner-dashboard {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  background-color: #ffffff;
+  font-family: inherit;
+  background-color: var(--bg, #f8fafc);
   min-height: 100vh;
-  color: #212529;
+  color: var(--ink-900, #212529);
 
   /* =============================================
      HEADER
      ============================================= */
   .dashboard-header {
-    background: #ffffff;
+    background: var(--surface, #ffffff);
     border-bottom: 1px solid #e8ecf0;
     padding: 14px 28px;
     display: flex;
@@ -280,7 +280,7 @@
      OP-CARD BASE
      ============================================= */
   .op-card {
-    background: #ffffff;
+    background: var(--surface, #ffffff);
     border-radius: 12px;
     border: 1px solid #eaecf0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07), 0 4px 14px rgba(0, 0, 0, 0.06);
@@ -1016,6 +1016,17 @@
     background-color: var(--dark-background, #0c0c0e);
     color: #f8fafc;
 
+    .text-dark,
+    .fw-bold.text-dark,
+    .fs-5.text-dark,
+    .fs-2.text-dark {
+      color: #f8fafc !important;
+    }
+
+    .text-muted {
+      color: #94a3b8 !important;
+    }
+
     .dashboard-header {
       background: #121214;
       border-bottom-color: #242428;
@@ -1025,6 +1036,13 @@
       }
       .header-left .subtitle {
         color: #94a3b8;
+      }
+    }
+
+    .section-label {
+      color: #94a3b8;
+      &::after {
+        background: linear-gradient(to right, #242428, transparent);
       }
     }
 
@@ -1119,6 +1137,17 @@
           background: #202024;
         }
       }
+    }
+
+    .link-all-details {
+      color: #38bdf8;
+      &:hover {
+        color: #60a5fa;
+      }
+    }
+
+    .progress {
+      background-color: #242428 !important;
     }
   }
 }

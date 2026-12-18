@@ -136,8 +136,24 @@ export class LeadService {
     return this.http.post<any>(`${environment.apiUrl}/admin/pending-conversions/${id}/approve`, {});
   }
 
-  // reason is optional — surfaced back to the partner so a bare rejection isn't a dead end.
-  rejectConversion(id: number, reason?: string): Observable<any> {
-    return this.http.post<any>(`${environment.apiUrl}/admin/pending-conversions/${id}/reject`, reason ? { reason } : {});
+  // reason is required (400 without it) — surfaced back to the partner, who can then acknowledge
+  // or dispute the rejection.
+  rejectConversion(id: number, reason: string): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/admin/pending-conversions/${id}/reject`, { reason });
+  }
+
+  // Partner-facing, own lead only: accept the rejection; the lead stays editable for a later resubmit.
+  acknowledgeConversionRejection(id: number): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/students/${id}/acknowledge-rejection`, {});
+  }
+
+  // Partner-facing, own lead only: push back with a reason — returns to Admin's queue flagged as disputed.
+  disputeConversionRejection(id: number, reason: string): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/students/${id}/dispute-rejection`, { reason });
+  }
+
+  // Full request → rejection → dispute → decision timeline for one lead.
+  getConversionHistory(id: number): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/students/${id}/conversion-history`);
   }
 }
